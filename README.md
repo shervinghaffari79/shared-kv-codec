@@ -351,6 +351,34 @@ RoPE/cache + rank disagreement + recompute.
   memory and caused the out-of-memory skips in section 8; timed sections always ran without gradients,
   so the section 8 timings are unaffected.)
 
+### 10. Larger receiver: Qwen3-0.6B → 4B (bf16, L4), `results/tables/11_larger_models_recompute.txt`
+
+Same selective-recompute comparison; top-8 source layers chosen in the script. bf16 numbers are
+comparable within this run, not with the fp32 Qwen runs (two equal bf16 prefills already differ by
+5% in Frobenius norm; see `results/raw/diag_low_precision_recompute.txt`). Map cost: full-width 17%,
+16× decoder 4% of the receiver's prefill (multiply-adds).
+
+| Receiver budget ρ | 0 | 0.1 | 0.2 | 0.3 | 0.5 |
+|---|---|---|---|---|---|
+| WikiText-2 ppl: no transfer | 24.52 | 17.54 | 16.10 | 15.49 | 14.31 |
+| full-width top-8 map (best of rank disagreement / random) | 16.14 | 14.80 | 14.13 | 13.39 | 12.68 |
+| 16× shared cache (w=1), rank disagreement | 16.67 | 15.04 | 14.11 | 13.48 | 12.78 |
+| 16× own basis (w=0), rank disagreement | 17.21 | 15.38 | 14.31 | 13.66 | 12.90 |
+| CNN/DM NLL: no transfer | 3.939 | 3.883 | 3.732 | 3.563 | 3.333 |
+| full-width top-8 map | 3.075 | 2.775 | 2.676 | 2.602 | 2.527 |
+| 16× shared cache (w=1) | 3.249 | 2.958 | 2.741 | 2.618 | 2.516 |
+| 16× own basis (w=0) | 3.403 | 3.064 | 2.806 | 2.652 | 2.526 |
+
+Exact cache: 12.43 ppl, 2.440 NLL.
+
+- The shared basis helps more with the larger receiver: −0.54 ppl / −0.15 NLL over the own basis at
+  ρ = 0 with the top-8 decoder (0.6B → 1.7B: −0.44 / −0.10).
+- With recompute the 16× cache matches the full-width map from ρ ≈ 0.2 (within 0.1 ppl and 0.07 NLL;
+  better on CNN/DM at ρ = 0.5). Counting the map, the 16× cache at ρ = 0.3 (about 0.34 of a prefill)
+  beats the full-width map at ρ = 0.2 (about 0.37): 13.48 / 2.618 against 14.13 / 2.676.
+- Rank disagreement beats random on CNN/DM here (ρ ≥ 0.2), random wins on perplexity.
+- Running: Qwen3-4B → 1.7B and L4 timing.
+
 ## Repository layout
 
 | Path | Contents |
