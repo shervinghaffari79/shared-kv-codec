@@ -98,11 +98,30 @@ the 1.7B / 4B receivers' gap to uncompressed transfer; the reader's cost is at m
 and +0.02 NLL (w = 0.25: +0.01 / +0.007). On HotpotQA the 0.6B → 4B transfer itself fails
 (uncompressed transfer scores below no passages), so that cell cannot separate the methods.
 
-### Pending (scripts in `scripts/`)
-- **Mapper comparison** (`experiments/05_mapper_comparison.py`): the receiver also gets the strongest
-  closed-form decoders, CacheBridge / Heo-style per-head ridge from the top-8 source layers, both
-  for uncompressed transfer and on top of the stored codes. This tests whether the shared basis still
-  helps once the transfer map is strong.
+### Mapper comparison (strongest closed-form decoders), `results/tables/06_mapper_comparison.txt`
+
+The receiver also gets a stronger decoder: per-target-head ridge from the codes of the top-8 source
+layers (chosen per target layer by single-layer fit, as in Heo et al. / CacheBridge), instead of the
+3-neighbour decoder. Same stored codes; only the receiver's decoder changes. Qwen3-0.6B reads,
+Qwen3-1.7B receives (fp32, T4):
+
+| Receiver, top-8 decoder | own basis (w=0) | shared w=0.25 | shared w=1 | uncompressed transfer (3-nbr / per-head top-8) |
+|---|---|---|---|---|
+| WikiText-2 ppl, 32× | 19.98 | 19.62 | 19.49 | 18.27 / 19.13 |
+| WikiText-2 ppl, 16× | 18.55 | 18.31 | 18.11 | 18.27 / 19.13 |
+| CNN/DM NLL, 32× | 3.479 | 3.443 | 3.301 | 2.874 / 3.161 |
+| CNN/DM NLL, 16× | 2.951 | 2.928 | 2.853 | 2.874 / 3.161 |
+
+Reader cost at 16×, w=1: +0.06 ppl, +0.001 NLL.
+
+- The shared basis still helps with the strong decoder, but by less: at 16× the w=1 gain is
+  −0.44 ppl / −0.10 NLL with top-8, against −1.71 ppl / −0.39 NLL with the 3-neighbour decoder.
+  A better decoder recovers much of what the shared basis gave.
+- The top-8 decoder on 16× codes beats both uncompressed transfer baselines. Rank-limited codes act
+  as a regulariser; the per-head CacheBridge-style map (head h reads only head h) is weaker than the
+  full-width 3-neighbour map here, since heads are not aligned across models.
+- Not yet run: a full-width top-8 uncompressed map (the strongest uncompressed baseline).
+- Qwen 1.7B → 0.6B and Llama 1B ↔ 3B are running.
 
 ## Repository layout
 
@@ -137,7 +156,7 @@ in fp16. A full run takes 30–60 minutes on a T4.
 ## Limits
 
 - Small models (0.6B–3B), two families, ~6k scored tokens per perplexity setting, 80–100 task items.
-- The cross-model map uses only 3 neighbouring source layers (the mapper comparison addresses this).
+- The main tables use a 3-neighbour cross-model map; the mapper comparison adds top-8 decoders.
   When the receiver is much larger, the linear map is the bottleneck (Llama 1B → 3B recovers only
   ~38% of the prefix's value on CNN/DailyMail even uncompressed).
 - HotpotQA zero-shot is too noisy at this scale for models that barely use the passages.

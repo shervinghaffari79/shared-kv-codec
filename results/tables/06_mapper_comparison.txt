@@ -1,0 +1,24 @@
+== results/raw/m_qwen_fwd.json: reader Qwen3-0.6B -> receiver Qwen3-1.7B (stage=done, dtype=torch.float32, top-k=8)
+
+-- WikiText-2 perplexity (lower is better)
+  exact: reader 19.223  receiver 15.448   no prefix (receiver) 29.838
+  uncompressed transfer to receiver: 3-neighbour 18.271   per-head top-8 19.132
+  budget     w |   reader | recv slot recv top8 | gap closed (top8)
+     32x     0 |   20.451 |    22.238    19.979 | 
+     32x  0.25 |   20.386 |    21.182    19.622 |    21%
+     32x     1 |   20.536 |    20.478    19.486 |    29%
+     16x     0 |   19.632 |    20.996    18.552 | 
+     16x  0.25 |   19.569 |    19.989    18.313 |    85%
+     16x     1 |   19.691 |    19.291    18.109 |   157%
+
+-- CNN/DM summary NLL (lower is better)
+  exact: reader 2.334  receiver 2.401   no prefix (receiver) 4.038
+  uncompressed transfer to receiver: 3-neighbour 2.874   per-head top-8 3.161
+  budget     w |   reader | recv slot recv top8 | gap closed (top8)
+     32x     0 |    2.421 |     3.775     3.479 | 
+     32x  0.25 |    2.420 |     3.659     3.443 |     6%
+     32x     1 |    2.429 |     3.513     3.301 |    29%
+     16x     0 |    2.369 |     3.530     2.951 | 
+     16x  0.25 |    2.362 |     3.327     2.928 |    30%
+     16x     1 |    2.370 |     3.143     2.853 |   127%
+
