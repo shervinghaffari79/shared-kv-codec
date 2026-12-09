@@ -29,6 +29,7 @@ RHOS = [0.1, 0.2, 0.3, 0.5]
 KSEL, RMAX, RANK, SINK = 8, 256, 128, 4
 REP = 3 if SMOKE else 10
 dev, DT = "cuda", torch.float16
+torch.set_grad_enabled(False)   # setup forwards outside timed() must not keep autograd graphs
 t0 = time.time()
 
 def log(*a):

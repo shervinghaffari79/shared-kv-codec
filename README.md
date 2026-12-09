@@ -318,6 +318,36 @@ Latency vs quality at T = 1024 (quality from section 7):
   receiver compute only when the full-width map is costly relative to the receiver. Batched serving,
   CUDA graphs or fused kernels would reduce the per-layer overhead that hurts the small receiver.
 
+### 9. Batched receiver timing (T4, fp16, T = 1024), `results/tables/10_batched_timing.txt`
+
+The same steps for batches of B = 1, 2, 4, 8 prompts, as shares of the receiver's own batched prefill
+(per-sequence shares). Paths at ρ = 0.3: full-width = map + RoPE/cache + recompute; 16× = decoder +
+RoPE/cache + rank disagreement + recompute.
+
+| Direction | B | Map | 16× decoder | Recompute 0.1 / 0.3 | Full-width + 0.3 | 16× + 0.3 |
+|---|---|---|---|---|---|---|
+| Qwen 0.6B → 1.7B | 1 | 28% | 7% | 31% / 44% | 79% | 64% |
+| | 8 | 26% | 8% | 17% / 38% | 70% | 55% |
+| Qwen 1.7B → 0.6B | 1 | 59% | 14% | 58% / 57% | 129% | 93% |
+| | 8 | 54% | 16% | 21% / 45% | 110% | 78% |
+| Llama 1B → 3B | 1 | 7% | 3% | 17% / 41% | 55% | 53% |
+| | 8 | 8% | 4% | 15% / 35% | 46% | 44% |
+| Llama 3B → 1B | 1 | 14% | 6% | 27% / 41% | 62% | 60% |
+| | 8 | 15% | 4% | 15% / 35% | 52% | 43% |
+
+- Batching removes the per-layer overhead of the small receiver: recomputing 10% of positions for the
+  0.6B receiver drops from 58% of a prefill at B = 1 to 21% at B = 8, and the 16× path at ρ = 0.3 from
+  93% to 78%. The full-width map stays slower than the receiver's own prefill at every batch size in
+  Qwen 1.7B → 0.6B, because the map alone is 54–59% of it.
+- The 16× path still pays a fixed 30% (decoder + RoPE/cache + selection) before recompute for the
+  0.6B receiver; fusing these steps would be the next engineering step.
+- The rankings from section 8 hold at every batch size: the 16× cache is the faster path in both Qwen
+  directions; in Llama the two paths take similar time (the full-width map is cheap) and the
+  full-width map gives better quality.
+- (The first version of this benchmark kept autograd graphs from untimed setup calls, which inflated
+  memory and caused the out-of-memory skips in section 8; timed sections always ran without gradients,
+  so the section 8 timings are unaffected.)
+
 ## Repository layout
 
 | Path | Contents |
@@ -330,6 +360,7 @@ Latency vs quality at T = 1024 (quality from section 7):
 | `experiments/06_fullwidth_transfer.py` | Full-width top-8 uncompressed ridge map (strongest uncompressed linear baseline), ridge tuned on held-out data |
 | `experiments/07_selective_recompute.py` | Receiver compute budget vs quality: rank-disagreement (RaReCache), random, suffix and layer-prefix recompute on full-width and 16× compressed caches |
 | `experiments/08_receiver_timing.py` | Wall-clock time of receiver-side steps on a T4 (prefill, maps, decoder, RoPE, rank disagreement, recompute) |
+| `experiments/09_receiver_timing_batched.py` | The same steps for batches of 1–8 prompts |
 | `analysis/` | Scripts that turn raw JSON into the tables in `results/tables/` |
 | `results/raw/` | Raw JSON outputs |
 | `scripts/` | Colab run chains (sequential runs, automatic reconnection after dropped connections) |
