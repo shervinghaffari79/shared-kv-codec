@@ -406,6 +406,16 @@ FWNAME = f"full-width top-{KSEL} map"
 RULES = {FWNAME: ["rank disagreement", "random", "suffix", "layer prefix"],
          f"16x w=1 top-{KSEL}": ["rank disagreement", "suffix", "layer prefix"],
          f"16x w=0 top-{KSEL}": ["rank disagreement"]}
+# KV_MODE=lowrank: separate projection from quantization. Same stored codes, unquantized (fp16): all
+# RMAX coefficients (4x for a 1024-wide source cache), or the leading REQ coefficients per slot, which
+# take the same bytes as the 16x quantized codes. No full-width map (its results are in the main runs).
+LOWRANK = E_("KV_MODE") == "lowrank"
+REQ = 16 * HDA // RA // 16                    # fp16 coefficients per slot at the 16x byte budget
+if LOWRANK:
+    RULES = {}
+    for w in CW:
+        for nm in (f"16x w={wname(w)} top-{KSEL}", f"rank-{RMAX} fp16 w={wname(w)} top-{KSEL}", f"rank-{REQ} fp16 w={wname(w)} top-{KSEL}"):
+            RULES[nm] = ["rank disagreement"]
 
 def trim():
     import ctypes, gc
@@ -436,47 +446,49 @@ def subspace(Sig):
 
 trim()
 # ---- (1) full-width top-k map with fixed ridge (all calibration sequences)
-USED = sorted({j for S in SEL.values() for j in S})
-PAIRS = sorted({(min(i, j), max(i, j)) for S in SEL.values() for i in S for j in S})
-CROSS = sorted({(j, l) for l, S in SEL.items() for j in S})
 FW = {}
-for kind in "kv":
-    XX = {p: torch.zeros(HDA, HDA, device=dev) for p in PAIRS}
-    XY = {c: torch.zeros(HDA, HDB, device=dev) for c in CROSS}
-    sx = {j: torch.zeros(HDA, device=dev) for j in USED}; sy = {l: torch.zeros(HDB, device=dev) for l in range(LB)}
-    n_ = 0
-    for c in range(NCAL):
-        ids = ids_train[c * P:(c + 1) * P]
-        kvA, _ = prefill(SRC, ids); kvB, _ = prefill(TB, ids)
-        if c == 0:
-            shA = {j: kvA[(kind, j)][SINK:].mean(0) for j in USED}
-            shB = {l: kvB[(kind, l)][SINK:].mean(0) for l in range(LB)}
-        Xs = {j: kvA[(kind, j)][SINK:] - shA[j] for j in USED}
-        Ys = {l: kvB[(kind, l)][SINK:] - shB[l] for l in range(LB)}
-        n_ += Xs[USED[0]].shape[0]
-        for (i, j) in PAIRS: XX[(i, j)] += Xs[i].T @ Xs[j]
-        for (j, l) in CROSS: XY[(j, l)] += Xs[j].T @ Ys[l]
-        for j in USED: sx[j] += Xs[j].sum(0)
-        for l in range(LB): sy[l] += Ys[l].sum(0)
-        del kvA, kvB, Xs, Ys
-    XX = {p: v.cpu() for p, v in XX.items()}; XY = {c: v.cpu() for c, v in XY.items()}
-    torch.cuda.empty_cache()
-    for l in range(LB):
-        S = SEL[l]
-        mx = torch.cat([sx[j] for j in S]).double() / n_; my = sy[l].double() / n_
-        Cm = gather(XX, S, HDA) / n_ - torch.outer(mx, mx)
-        Cxy = torch.cat([XY[(j, l)].to(dev, torch.float64) for j in S]) / n_ - torch.outer(mx, my)
-        W = ridge(Cm, Cxy, RIDGE_FW)
-        Vr = subspace(W.T @ Cm @ W)
-        shx = torch.cat([shA[j] for j in S]).double(); muy = (my + shB[l].double())
-        b = muy - (mx + shx) @ W                      # raw coordinates: y = x W + b; mean prediction = muy
-        FW[(kind, l)] = dict(W=W.to(torch.float16 if W.numel() > 4e6 else torch.float32).cpu(), b=b.float(),
-                             Vr=Vr, mu=muy.float())
-        del Cm, Cxy, W
-    del XX, XY; torch.cuda.empty_cache()
-    log("full-width map fitted for", kind); trim()
-for key in FW:
-    FW[key]["W"] = FW[key]["W"].to(dev)
+if not LOWRANK:
+    USED = sorted({j for S in SEL.values() for j in S})
+    PAIRS = sorted({(min(i, j), max(i, j)) for S in SEL.values() for i in S for j in S})
+    CROSS = sorted({(j, l) for l, S in SEL.items() for j in S})
+    FW = {}
+    for kind in "kv":
+        XX = {p: torch.zeros(HDA, HDA, device=dev) for p in PAIRS}
+        XY = {c: torch.zeros(HDA, HDB, device=dev) for c in CROSS}
+        sx = {j: torch.zeros(HDA, device=dev) for j in USED}; sy = {l: torch.zeros(HDB, device=dev) for l in range(LB)}
+        n_ = 0
+        for c in range(NCAL):
+            ids = ids_train[c * P:(c + 1) * P]
+            kvA, _ = prefill(SRC, ids); kvB, _ = prefill(TB, ids)
+            if c == 0:
+                shA = {j: kvA[(kind, j)][SINK:].mean(0) for j in USED}
+                shB = {l: kvB[(kind, l)][SINK:].mean(0) for l in range(LB)}
+            Xs = {j: kvA[(kind, j)][SINK:] - shA[j] for j in USED}
+            Ys = {l: kvB[(kind, l)][SINK:] - shB[l] for l in range(LB)}
+            n_ += Xs[USED[0]].shape[0]
+            for (i, j) in PAIRS: XX[(i, j)] += Xs[i].T @ Xs[j]
+            for (j, l) in CROSS: XY[(j, l)] += Xs[j].T @ Ys[l]
+            for j in USED: sx[j] += Xs[j].sum(0)
+            for l in range(LB): sy[l] += Ys[l].sum(0)
+            del kvA, kvB, Xs, Ys
+        XX = {p: v.cpu() for p, v in XX.items()}; XY = {c: v.cpu() for c, v in XY.items()}
+        torch.cuda.empty_cache()
+        for l in range(LB):
+            S = SEL[l]
+            mx = torch.cat([sx[j] for j in S]).double() / n_; my = sy[l].double() / n_
+            Cm = gather(XX, S, HDA) / n_ - torch.outer(mx, mx)
+            Cxy = torch.cat([XY[(j, l)].to(dev, torch.float64) for j in S]) / n_ - torch.outer(mx, my)
+            W = ridge(Cm, Cxy, RIDGE_FW)
+            Vr = subspace(W.T @ Cm @ W)
+            shx = torch.cat([shA[j] for j in S]).double(); muy = (my + shB[l].double())
+            b = muy - (mx + shx) @ W                      # raw coordinates: y = x W + b; mean prediction = muy
+            FW[(kind, l)] = dict(W=W.to(torch.float16 if W.numel() > 4e6 else torch.float32).cpu(), b=b.float(),
+                                 Vr=Vr, mu=muy.float())
+            del Cm, Cxy, W
+        del XX, XY; torch.cuda.empty_cache()
+        log("full-width map fitted for", kind); trim()
+    for key in FW:
+        FW[key]["W"] = FW[key]["W"].to(dev)
 
 def fw_decode(kvA):
     dec = {}
@@ -521,6 +533,12 @@ for kind in "kv":
             Vr = subspace(D.T @ Cs @ D)
             bias = (mb + shB[l]).double() - mz[idx].double() @ D
             DM[(kind, l, w)] = dict(D=D.float().cpu(), b=bias.float(), Vr=Vr, mu=(mb + shB[l]).float())
+            if LOWRANK:   # decoder from the leading REQ coefficients of each selected slot
+                sub_ = torch.cat([torch.arange(k * RMAX, k * RMAX + REQ, device=dev) for k in range(len(SEL[l]))])
+                idr = idx[sub_]; Cr = Czz[idr][:, idr]
+                Dr = torch.linalg.solve(Cr + 1e-6 * Cr.trace() / len(idr) * torch.eye(len(idr), device=dev, dtype=Cr.dtype), Czb[sub_])
+                DM[(kind, l, w, "r")] = dict(D=Dr.float().cpu(), b=((mb + shB[l]).double() - mz[idr].double() @ Dr).float(),
+                                             Vr=subspace(Dr.T @ Cr @ Dr), mu=(mb + shB[l]).float())
     del Eg, acc; torch.cuda.empty_cache()
     log("code decoders fitted for", kind); trim()
 
@@ -534,13 +552,19 @@ def encode(kvA):
                 Zs[(kind, s, w)] = Xc @ e["codecs"][w]["E"].to(dev)
     return Zs
 
-def code_decode(Zs, w):
-    Zq = {(kind, s): quantize(Zs[(kind, s, w)], codec[(kind, s)]["codecs"][w]["sig"], codec[(kind, s)]["codecs"][w]["alloc"][RA])
-          for kind in "kv" for s in range(LA)}
+def code_decode(Zs, w, mode="q16"):
+    """q16: quantized 16x codes; full: all RMAX codes stored in fp16; r: leading REQ codes in fp16."""
+    if mode == "q16":
+        Zq = {(kind, s): quantize(Zs[(kind, s, w)], codec[(kind, s)]["codecs"][w]["sig"], codec[(kind, s)]["codecs"][w]["alloc"][RA])
+              for kind in "kv" for s in range(LA)}
+    elif mode == "full":
+        Zq = {(kind, s): Zs[(kind, s, w)].half().float() for kind in "kv" for s in range(LA)}
+    else:
+        Zq = {(kind, s): Zs[(kind, s, w)][:, :REQ].half().float() for kind in "kv" for s in range(LA)}
     dec = {}
     for kind in "kv":
         for l in range(LB):
-            d = DM[(kind, l, w)]
+            d = DM[(kind, l, w, "r")] if mode == "r" else DM[(kind, l, w)]
             dec[(kind, l)] = torch.cat([Zq[(kind, s)] for s in SEL[l]], 1) @ d["D"].to(dev) + d["b"]
     return dec
 
@@ -618,7 +642,7 @@ with torch.no_grad():
     alt = M[TB]["model"].model(ids[None].to(dev), use_cache=True, attention_mask=cm).past_key_values
 noise = kv_err([cache_kv(alt, l) for l in range(LB)], ex_l)
 del alt, cm
-lay0 = build(TB, exB, fw_decode(kvA))
+lay0 = build(TB, exB, code_decode(encode(kvA), CW[0]) if LOWRANK else fw_decode(kvA))
 lay = recompute(lay0, ids, list(range(SINK, P)))
 full = kv_err(lay, ex_l)
 log(f"sanity: noise floor (exact prefill with explicit mask vs default): max-abs {noise[0]:.2e}, Frobenius {noise[1]:.2e}")
@@ -636,9 +660,12 @@ SANITY = dict(noise=noise, full_recompute=full, suffix=suf)
 del kvA, exB, ex_l, lay0, lay, c2; torch.cuda.empty_cache(); trim()
 
 # ---- evaluation
-SUBS = {FWNAME: FW}
+SUBS = {} if LOWRANK else {FWNAME: FW}
 for w in CW:
     SUBS[f"16x w={wname(w)} top-{KSEL}"] = {(kind, l): DM[(kind, l, w)] for kind in "kv" for l in range(LB)}
+    if LOWRANK:
+        SUBS[f"rank-{RMAX} fp16 w={wname(w)} top-{KSEL}"] = SUBS[f"16x w={wname(w)} top-{KSEL}"]
+        SUBS[f"rank-{REQ} fp16 w={wname(w)} top-{KSEL}"] = {(kind, l): DM[(kind, l, w, "r")] for kind in "kv" for l in range(LB)}
 SELSTATS = {}
 
 def evaluate(task, Tp, cont, answer_from, kvd, ex, pre, item):
@@ -652,10 +679,13 @@ def evaluate(task, Tp, cont, answer_from, kvd, ex, pre, item):
     sc(None, "no prefix")
     for rho in RHOS:
         sc(own_prefill_tail(pre, rho), f"no transfer | own prefill of first {SINK} + last {rho:g}")
-    bases = {FWNAME: fw_decode(kvd[SRC])}
+    bases = {} if LOWRANK else {FWNAME: fw_decode(kvd[SRC])}
     Zs = encode(kvd[SRC])
     for w in CW:
         bases[f"16x w={wname(w)} top-{KSEL}"] = code_decode(Zs, w)
+        if LOWRANK:
+            bases[f"rank-{RMAX} fp16 w={wname(w)} top-{KSEL}"] = code_decode(Zs, w, "full")
+            bases[f"rank-{REQ} fp16 w={wname(w)} top-{KSEL}"] = code_decode(Zs, w, "r")
     del Zs
     for bname, dec in bases.items():
         lay0 = build(TB, ex[TB], dec)
@@ -693,7 +723,9 @@ def save(stage):
                         # multiply-adds per prefix token: B's transformer layers vs the receiver-side maps
                         macs_per_token=dict(receiver_layers=pB,
                                             full_width_map=2 * LB * KSEL * HDA * HDB,
-                                            code_decoder=2 * LB * KSEL * RMAX * HDB),
+                                            code_decoder=2 * LB * KSEL * RMAX * HDB,
+                                            code_decoder_req=2 * LB * KSEL * REQ * HDB),
+                        mode="lowrank" if LOWRANK else "main", req=REQ,
                         rankdis_mean_rel_position={f"{b}|{r:g}": float(np.mean(v)) for (b, r), v in SELSTATS.items()},
                         sanity=SANITY,
                         ncal=NCAL, neval=NEVAL, ntask=NTASK,
