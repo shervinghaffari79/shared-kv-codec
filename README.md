@@ -17,7 +17,8 @@ Findings so far (four directions, Qwen3 0.6B ↔ 1.7B and Llama-3.2 1B ↔ 3B):
 - **The strongest uncompressed map beats every compressed cache** (full-width ridge from the top-8
   source layers, section 6). At 16× the compressed cache costs about 0.4–0.7 perplexity against it,
   and 0.05–0.5 summary NLL; the cost is largest when the receiver is much larger (Llama 1B → 3B).
-- What remains: one 16× cache that the source reads almost losslessly and other models read in
+- What remains: one 16× cache that the source reads at a modest cost (+0.4 ppl in Qwen, +0.45–1.1
+  in Llama, against its exact cache) and other models read in
   closed form. With selective recompute (section 7), its gap to the uncompressed map closes by
   ρ ≈ 0.3–0.5 for Qwen 0.6B → 1.7B, where its decoder is also 4× cheaper than the full-width map
   (measured on a T4: better and faster than the full-width map at 45–85% of a prefill); for
@@ -26,6 +27,8 @@ Findings so far (four directions, Qwen3 0.6B ↔ 1.7B and Llama-3.2 1B ↔ 3B):
   the 16× cache plus 30% recompute reaches nearly the same quality at 0.57 of a prefill. In both Llama
   directions the full-width map is cheap (8–14% of a prefill) and wins at equal compute.
 
+> Full write-up: [`docs/technical_report.md`](docs/technical_report.md).
+>
 > Status: research in progress. Results below are from small models (0.6B–3B) on a free/paid Colab
 > T4. See [Limits](#limits) before citing anything.
 
