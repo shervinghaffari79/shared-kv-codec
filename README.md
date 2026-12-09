@@ -66,9 +66,24 @@ HotpotQA (distractor setting, 10 real passages): informative only where the rece
 passages. Qwen 1.7B → 0.6B at 16×: answer found 15% → 21%, F1 16 → 19, answer NLL 4.40 → 3.87 with
 the shared basis. Qwen3-1.7B and the Llama reader do not separate the methods (see Limits).
 
-### Pending (scripts in `scripts/`)
+### 4. Three models reading one cache (partial: perplexity stage)
 
-- Three models reading one cache (Qwen3 0.6B → 1.7B + 4B).
+Qwen3-0.6B reads; Qwen3-1.7B and Qwen3-4B decode the same stored cache (bf16, L4). WikiText-2 perplexity:
+
+| Setting | 0.6B (reader) | 1.7B | 4B |
+|---|---|---|---|
+| Own exact cache | 19.24 | 15.49 | 12.43 |
+| No prefix | — | 29.99 | 24.52 |
+| Uncompressed transfer | — | 18.33 | 17.00 |
+| 16×, reader's own basis | 19.62 | 21.05 | 20.72 |
+| 16×, shared w = 0.25 | **19.61** | 19.97 | 18.88 |
+| 16×, shared w = 1 | 19.69 | **19.50** | **18.16** |
+
+At 16× with w = 1 the shared basis closes 57% (1.7B) and 69% (4B) of each receiver's gap to
+uncompressed transfer, with no meaningful cost to the reader. HotpotQA and CNN/DailyMail for this
+setting are still running (`results/tables/05_three_models_one_cache_PARTIAL.txt`).
+
+### Pending (scripts in `scripts/`)
 - **Mapper comparison** (`experiments/05_mapper_comparison.py`): the receiver also gets the strongest
   closed-form decoders, CacheBridge / Heo-style per-head ridge from the top-8 source layers, both
   for uncompressed transfer and on top of the stored codes. This tests whether the shared basis still

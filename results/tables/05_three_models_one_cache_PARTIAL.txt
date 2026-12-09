@@ -1,0 +1,27 @@
+PARTIAL (stage: ppl): Qwen3-0.6B reads, Qwen3-1.7B and Qwen3-4B receive one shared cache (torch.bfloat16, L4)
+WikiText-2 perplexity; compression relative to the 0.6B model's fp16 cache
+
+config                      Qwen3-0.6B  Qwen3-1.7B    Qwen3-4B
+exact                            19.24       15.49       12.43
+no prefix                            -       29.99       24.52
+transfer uncompressed                -       18.33       17.00
+64x oracle own PCA                   -       19.08       15.28
+64x w=0                          23.40       24.49       22.55
+64x w=0.25                       23.71       23.68       21.42
+64x w=1                          24.40       23.10       20.72
+64x w=inf                        27.47       23.01       20.29
+32x oracle own PCA                   -       16.60       13.63
+32x w=0                          20.43       22.35       21.29
+32x w=0.25                       20.42       21.25       19.76
+32x w=1                          20.60       20.76       19.01
+32x w=inf                        22.47       20.67       18.66
+16x oracle own PCA                   -       15.92       13.11
+16x w=0                          19.62       21.05       20.72
+16x w=0.25                       19.61       19.97       18.88
+16x w=1                          19.69       19.50       18.16
+16x w=inf                        20.74       19.44       17.84
+8x oracle own PCA                    -       15.78       13.12
+8x w=0                           19.54       20.85       20.59
+8x w=0.25                        19.48       19.73       18.74
+8x w=1                           19.53       19.25       17.94
+8x w=inf                         20.58       19.23       17.66
