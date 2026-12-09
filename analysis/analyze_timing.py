@@ -14,6 +14,8 @@ def main(bench_path, rc_paths):
     print("-- receiver-side steps, ms (share of the receiver's own prefill)")
     for pair, byT in res.items():
         for T, R in byT.items():
+            if R.get("oom"):
+                print(f"  {pair:28s} T={T:>5s}  skipped: out of GPU memory"); continue
             p = R["prefill"]
             parts = ["fw_map", "fw_gemm", "code_dec", "build", "rankdis"] + [k for k in R if k.startswith("recompute")]
             print(f"  {pair:28s} T={T:>5s}  prefill {p:7.1f}  " + "  ".join(f"{k} {R[k]:.1f} ({R[k] / p:.0%})" for k in parts)

@@ -18,11 +18,9 @@ run() { # out smoke
       | colab exec -s $S --timeout 0 2>&1 | sed -u "s/\x1b\[[0-9;]*m//g" > "run_$OUTF.log"
     grep -E "REATTACHED|lost|Error" "run_$OUTF.log" | tail -2
   done
-  colab download -s $S "/content/$OUTF" "./$OUTF" 2>/dev/null
+  colab download -s $S "/content/$OUTF" "./$OUTF" 2>/dev/null || colab download -s $S "/content/$OUTF.partial" "./$OUTF.partial" 2>/dev/null
   ls -la $OUTF* 2>&1; echo "### END $OUTF $(date -u +%H:%M)"
 }
-run bench_smoke.json 1
-if [ ! -f bench_smoke.json ]; then echo "### BENCH SMOKE FAILED"; colab stop -s $S 2>&1 | tail -1; exit 1; fi
 run bench.json 0
 colab stop -s $S 2>&1 | tail -1
 echo "### BENCH ALL DONE $(date -u +%H:%M)"

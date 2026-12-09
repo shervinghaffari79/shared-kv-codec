@@ -19,7 +19,8 @@ Findings so far (four directions, Qwen3 0.6B ↔ 1.7B and Llama-3.2 1B ↔ 3B):
   and 0.05–0.5 summary NLL; the cost is largest when the receiver is much larger (Llama 1B → 3B).
 - What remains: one 16× cache that the source reads almost losslessly and other models read in
   closed form. With selective recompute (section 7), its gap to the uncompressed map closes by
-  ρ ≈ 0.3–0.5 for Qwen 0.6B → 1.7B, where its decoder is also 4× cheaper than the full-width map; for
+  ρ ≈ 0.3–0.5 for Qwen 0.6B → 1.7B, where its decoder is also 4× cheaper than the full-width map
+  (measured on a T4: better and faster than the full-width map at 45–85% of a prefill); for
   Llama 1B → 3B the gap only narrows and the uncompressed map wins at equal compute. For large-to-small
   transfer (Qwen 1.7B → 0.6B) the full-width map costs more than the receiver's own prefill, while
   the 16× cache plus 30% recompute reaches nearly the same quality at 0.57 of a prefill. In both Llama
@@ -285,6 +286,37 @@ Llama-3.2-3B → 1B (large to small, fp16). Exact cache: 9.34 ppl, 1.772 NLL. Ma
   not have. The layer prefix is worse; the suffix is competitive on Llama perplexity but poor on
   CNN/DM.
 
+### 8. Measured receiver latency (T4, fp16, batch 1), `results/tables/09_receiver_timing.txt`
+
+Wall-clock time of each receiver-side step (median of 10, CUDA events, Hugging Face eager PyTorch),
+with random tensors of the right shapes. Shares of the receiver's own prefill at T = 1024:
+
+| Direction | Own prefill | Full-width map | 16× decoder | RoPE + cache | Recompute 0.1 / 0.3 / 0.5 |
+|---|---|---|---|---|---|
+| Qwen 0.6B → 1.7B | 173 ms | 28% | 7% | 6% | 29% / 44% / 66% |
+| Qwen 1.7B → 0.6B | 88 ms | 58% | 14% | 12% | 55% / 58% / 76% |
+| Llama 1B → 3B | 358 ms | 8% | 3% | 3% | 17% / 41% / 57% |
+| Llama 3B → 1B | 126 ms | 13% | 5% | 5% | 19% / 41% / 59% |
+
+The map shares agree with the multiply-add counts except Qwen 1.7B → 0.6B (58% measured, 107%
+counted): the 0.6B receiver's own forward pass is dominated by per-layer overhead at batch 1, which
+also makes recomputing 10% of positions cost 55% of a prefill. T = 2048 (in the table file) shows the
+same picture with less overhead; Llama 1B → 3B at T = 2048 ran out of memory in this benchmark.
+
+Latency vs quality at T = 1024 (quality from section 7):
+
+- Qwen 0.6B → 1.7B: the 16× cache is better and faster across the 45–85% range, e.g. 62% of a prefill
+  gives 16.07 ppl / 2.535 NLL (16×, ρ = 0.3) against 69% for 16.30 / 2.561 (full-width, ρ = 0.2);
+  84% gives 15.44 / 2.458 (16×, ρ = 0.5) against 79% for 15.95 / 2.514 (full-width, ρ = 0.3).
+- Qwen 1.7B → 0.6B: every full-width path is slower than the receiver's own prefill (125–155%).
+  The 16× cache saves time only without recompute (26% of a prefill, 21.99 ppl vs 19.22 exact); with
+  recompute it costs 91–94% at batch 1, so little is saved.
+- Llama 1B → 3B and 3B → 1B: the full-width map is better at every latency (e.g. Llama 1B → 3B:
+  28% gives 8.30 / 2.075 against 37% for 8.50 / 2.224 with the 16× cache).
+- Measured latency confirms the multiply-add conclusions: the compressed shared cache wins on
+  receiver compute only when the full-width map is costly relative to the receiver. Batched serving,
+  CUDA graphs or fused kernels would reduce the per-layer overhead that hurts the small receiver.
+
 ## Repository layout
 
 | Path | Contents |
@@ -296,6 +328,7 @@ Llama-3.2-3B → 1B (large to small, fp16). Exact cache: 9.34 ppl, 1.772 NLL. Ma
 | `experiments/05_mapper_comparison.py` | Strongest closed-form mappers and decoders as baselines |
 | `experiments/06_fullwidth_transfer.py` | Full-width top-8 uncompressed ridge map (strongest uncompressed linear baseline), ridge tuned on held-out data |
 | `experiments/07_selective_recompute.py` | Receiver compute budget vs quality: rank-disagreement (RaReCache), random, suffix and layer-prefix recompute on full-width and 16× compressed caches |
+| `experiments/08_receiver_timing.py` | Wall-clock time of receiver-side steps on a T4 (prefill, maps, decoder, RoPE, rank disagreement, recompute) |
 | `analysis/` | Scripts that turn raw JSON into the tables in `results/tables/` |
 | `results/raw/` | Raw JSON outputs |
 | `scripts/` | Colab run chains (sequential runs, automatic reconnection after dropped connections) |
@@ -324,8 +357,8 @@ in fp16. A full run takes 30–60 minutes on a T4.
   map recovers 65% of the prefix's value on CNN/DailyMail for Llama 1B → 3B, against 38% with
   3-neighbour. Sections 5–6 supersede the earlier shared-basis conclusions.
 - HotpotQA zero-shot is too noisy at this scale for models that barely use the passages.
-- Simulated quantization; no kernels, latency or memory measurements. Compute costs are counted in
-  multiply-adds, not measured.
+- Simulated quantization (no bit-packing kernels). Latency is measured only for the receiver-side
+  steps at batch 1 on a T4 in eager PyTorch (section 8), not in a serving system.
 - Novelty: no prior work found that stores one compressed cache read by different models without
   training (see `docs/related_work_and_gaps.md`), but the components are standard (reduced-rank
   regression, transform coding, closed-form transfer). Closest precedents: KVTC, Heo et al.
