@@ -33,3 +33,38 @@
 
    mean relative position of rank-disagreement selections (0 = start of prefix, 1 = end): full-width top-8 map|0.1: 0.48, full-width top-8 map|0.2: 0.49, full-width top-8 map|0.3: 0.49, full-width top-8 map|0.5: 0.50, 16x w=0 top-8|0.1: 0.47, 16x w=0 top-8|0.2: 0.49, 16x w=0 top-8|0.3: 0.49, 16x w=0 top-8|0.5: 0.50, 16x w=1 top-8|0.1: 0.47, 16x w=1 top-8|0.2: 0.49, 16x w=1 top-8|0.3: 0.49, 16x w=1 top-8|0.5: 0.50
 
+== Llama-3.2-1B -> Llama-3.2-3B   (results/raw/rc_llama_fwd.json, stage=done, rank=128)
+   receiver-side map cost per prefix token, as a share of the receiver's own prefill: full-width map 8%, 16x code decoder 4%
+
+-- WikiText-2 perplexity (lower is better):  exact 7.538, no prefix 13.979
+  base | rule                                     rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  no transfer | own prefill of the last rho                9.825    9.000    8.593    8.150
+  full-width top-8 map | rank disagreement        8.582    8.326    8.161    7.977    7.752
+  full-width top-8 map | random                   8.582    8.295    8.083    7.905    7.801
+  full-width top-8 map | suffix                   8.582    8.157    8.003    7.907    7.814
+  full-width top-8 map | layer prefix             8.582    8.321    8.190    8.178    7.923
+     gap closed by its best rule                             41%      56%      65%      80%
+  16x w=1 top-8 | rank disagreement               9.310    8.910    8.496    8.204    7.905
+  16x w=1 top-8 | suffix                          9.310    8.509    8.232    8.093    7.919
+  16x w=1 top-8 | layer prefix                    9.310    8.976    8.778    8.734    8.312
+     gap closed by its best rule                             45%      61%      69%      79%
+  16x w=0 top-8 | rank disagreement               9.413    8.928    8.538    8.249    7.923
+     gap closed by its best rule                             26%      47%      62%      79%
+
+-- CNN/DM summary NLL (lower is better), 100 items:  exact 1.680, no prefix 3.238
+  base | rule                                     rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  no transfer | own prefill of the last rho                2.850    2.679    2.546    2.374
+  full-width top-8 map | rank disagreement        2.224    2.130    2.041    1.964    1.840
+  full-width top-8 map | random                   2.224    2.075    1.989    1.913    1.818
+  full-width top-8 map | suffix                   2.224    2.165    2.121    2.079    2.009
+  full-width top-8 map | layer prefix             2.224    2.055    1.999    2.000    1.906
+     gap closed by its best rule                             31%      43%      57%      75%
+  16x w=1 top-8 | rank disagreement               2.731    2.435    2.224    2.086    1.884
+  16x w=1 top-8 | suffix                          2.731    2.585    2.483    2.390    2.254
+  16x w=1 top-8 | layer prefix                    2.731    2.441    2.319    2.313    2.089
+     gap closed by its best rule                             28%      48%      61%      81%
+  16x w=0 top-8 | rank disagreement               2.716    2.440    2.222    2.066    1.873
+     gap closed by its best rule                             27%      48%      63%      81%
+
+   mean relative position of rank-disagreement selections (0 = start of prefix, 1 = end): full-width top-8 map|0.1: 0.52, full-width top-8 map|0.2: 0.52, full-width top-8 map|0.3: 0.52, full-width top-8 map|0.5: 0.51, 16x w=0 top-8|0.1: 0.54, 16x w=0 top-8|0.2: 0.53, 16x w=0 top-8|0.3: 0.53, 16x w=0 top-8|0.5: 0.52, 16x w=1 top-8|0.1: 0.54, 16x w=1 top-8|0.2: 0.53, 16x w=1 top-8|0.3: 0.52, 16x w=1 top-8|0.5: 0.52
+

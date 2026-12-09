@@ -18,9 +18,9 @@ Findings so far (four directions, Qwen3 0.6B ↔ 1.7B and Llama-3.2 1B ↔ 3B):
   source layers, section 6). At 16× the compressed cache costs about 0.4–0.7 perplexity against it,
   and 0.05–0.5 summary NLL; the cost is largest when the receiver is much larger (Llama 1B → 3B).
 - What remains: one 16× cache that the source reads almost losslessly and other models read in
-  closed form. With selective recompute (section 7, Qwen 0.6B → 1.7B so far), the quality gap to the
-  uncompressed map closes by ρ ≈ 0.3–0.5, and the compressed cache's decoder is about 4× cheaper than
-  the full-width map, so the receiver spends less compute for the same quality.
+  closed form. With selective recompute (section 7), its gap to the uncompressed map closes by
+  ρ ≈ 0.3–0.5 for Qwen 0.6B → 1.7B, where its decoder is also 4× cheaper than the full-width map; for
+  Llama 1B → 3B the gap only narrows and the uncompressed map wins at equal compute.
 
 > Status: research in progress. Results below are from small models (0.6B–3B) on a free/paid Colab
 > T4. See [Limits](#limits) before citing anything.
@@ -209,16 +209,35 @@ other); lower is better:
 Exact cache: 15.45 ppl, 2.401 NLL. Receiver-side map cost per token, from parameter counts: the
 full-width map is 33% of the receiver's own prefill, the 16× code decoder 8%.
 
+Llama-3.2-1B → 3B (fp16), same rows (best of rank disagreement / random; for the 16× caches rank
+disagreement only). Exact cache: 7.54 ppl, 1.680 NLL. Map cost: full-width 8%, 16× decoder 4%.
+
+| Receiver budget ρ | 0 | 0.1 | 0.2 | 0.3 | 0.5 |
+|---|---|---|---|---|---|
+| WikiText-2 ppl: no transfer | 13.98 | 9.83 | 9.00 | 8.59 | 8.15 |
+| full-width top-8 map | 8.58 | 8.30 | 8.08 | 7.91 | 7.75 |
+| 16× shared cache (w=1) | 9.31 | 8.91 | 8.50 | 8.20 | 7.91 |
+| 16× own basis (w=0) | 9.41 | 8.93 | 8.54 | 8.25 | 7.92 |
+| CNN/DM NLL: no transfer | 3.238 | 2.850 | 2.679 | 2.546 | 2.374 |
+| full-width top-8 map | 2.224 | 2.075 | 1.989 | 1.913 | 1.818 |
+| 16× shared cache (w=1) | 2.731 | 2.435 | 2.224 | 2.086 | 1.884 |
+| 16× own basis (w=0) | 2.716 | 2.440 | 2.222 | 2.066 | 1.873 |
+
 - Transfer plus recompute beats prefilling only the end of the prompt at every budget, by a wide
   margin (ρ = 0.3: 16.0 vs 19.1 ppl, 2.51 vs 3.57 NLL).
-- Recompute closes the gap between the 16× cache and the uncompressed map: from 0.55 ppl / 0.14 NLL
-  at ρ = 0 to 0.1 / 0.02 at ρ = 0.3 and none at ρ = 0.5. Counting the map, the receiver spends about
-  0.38 of a prefill with the 16× cache at ρ = 0.3 against 0.63 with the full-width map, for nearly the
-  same quality. The shared basis helps over the own basis at small budgets; at ρ = 0.5 they meet.
-- Rank disagreement does not beat random selection here (random is equal or slightly better at
-  ρ ≤ 0.3). RaReCache's advantage comes from skipping shared prompt templates, which these tasks do
-  not have. The suffix and the layer prefix are clearly worse on perplexity.
-- Running: Llama 1B → 3B, then the reverse directions.
+- Qwen 0.6B → 1.7B: recompute closes the gap between the 16× cache and the uncompressed map, from
+  0.55 ppl / 0.14 NLL at ρ = 0 to 0.1 / 0.02 at ρ = 0.3 and none at ρ = 0.5. Counting the map, the
+  receiver spends about 0.38 of a prefill with the 16× cache at ρ = 0.3 against 0.63 with the
+  full-width map, for nearly the same quality. The shared basis helps over the own basis at small
+  budgets; at ρ = 0.5 they meet.
+- Llama 1B → 3B: recompute narrows the gap but does not close it (0.73 ppl / 0.51 NLL at ρ = 0,
+  0.15 / 0.06 at ρ = 0.5). The full-width map is cheap here (8% vs 4%), so at equal receiver compute
+  the uncompressed map wins; the 16× cache only saves storage. Shared and own basis are equal.
+- Rank disagreement does not beat random selection here (random is equal or better at ρ ≤ 0.3 in
+  both directions, clearly better on Llama CNN/DM). RaReCache's advantage comes from skipping shared prompt templates, which these tasks do
+  not have. The layer prefix is worse; the suffix is competitive on Llama perplexity but poor on
+  CNN/DM.
+- Running: Qwen 1.7B → 0.6B, Llama 3B → 1B.
 
 ## Repository layout
 
