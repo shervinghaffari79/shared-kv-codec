@@ -1,0 +1,117 @@
+# shared-kv-codec
+
+**One compressed prefix KV cache that several models of a family can read.**
+
+A source model prefills a shared prefix once. Each layer's keys (before RoPE) and values are
+compressed into a small number of coefficients per token and quantized. Every model in the family,
+the source included, reads the same stored cache through its own linear decoder. Everything is
+fitted in closed form from a little calibration text: no training, no changes to the models.
+
+The main finding so far: the obvious codec, the reading model's own PCA basis, throws away what the
+other models need. A basis fitted jointly for all readers (closed-form reduced-rank regression) is
+clearly better for the receiving model at little or no cost to the reader.
+
+> Status: research in progress. Results below are from small models (0.6B–3B) on a free/paid Colab
+> T4. See [Limits](#limits) before citing anything.
+
+## Method
+
+For source layer `s` and tensor `K` or `V`:
+
+- **Encoder:** `Z_s = (X_s − μ) E_s`, where `X_s` concatenates the source's layers `s−1, s, s+1`.
+  `E_s` is the closed-form reduced-rank regression of the weighted target
+  `[A_s / σ_A, √w · B_l / σ_B, …]` on `X_s`, keeping 256 directions.
+  - `w = 0`: the reader's own PCA basis (per-layer transform coding, as in KVTC).
+  - `w > 0`: a basis shared between reader and receivers. `w = ∞`: fitted for the receivers only.
+- **Quantizer:** fixed Gaussian-optimal uniform steps per coefficient, set from calibration
+  statistics, no per-token metadata. Bits per coefficient by reverse water-filling under the same
+  weighted objective.
+- **Decoders:** least-squares linear maps from the stored coefficients to each model's layer; the
+  receiver reapplies its own RoPE. Each model computes the first 4 (sink) tokens itself, which is
+  exact and cheap because attention is causal.
+- Compression ratios are relative to the **source** model's fp16 cache.
+
+## Key results (so far)
+
+### 1. Low-rank alone loses to quantization (background)
+
+On Qwen2.5-0.5B and 1.5B, plain per-group quantization beats per-page SVD, shared-basis SVD and
+low-rank + 2-bit hybrids at equal bytes (`results/tables/01*`). This motivated transform coding with
+bit allocation instead of low-rank alone.
+
+### 2. Shared basis vs the reader's own basis (Qwen3-0.6B ↔ 1.7B, quantized, water-filling)
+
+WikiText-2 perplexity, reader / receiver:
+
+| Compression | Direction | Reader's own basis | Shared, w = 0.25 | Shared, w = 1 |
+|---|---|---|---|---|
+| 16× | 0.6B reads → 1.7B | 19.63 / 21.00 | **19.57 / 19.99** | 19.69 / 19.29 |
+| 16× | 1.7B reads → 0.6B | 15.86 / 26.08 | **15.83 / 24.67** | 15.87 / 23.53 |
+
+Exact caches: 0.6B 19.22, 1.7B 15.45. Uncompressed linear transfer to the receiver: 18.27 (→1.7B),
+22.16 (→0.6B).
+
+### 3. Real-data tasks (`results/tables/04_extended_real_data.txt`)
+
+CNN/DailyMail summary negative log-likelihood per token, 16×, receiver (lower is better):
+
+| Direction | Reader's own basis | Shared, w = 1 | Share of gap to uncompressed transfer closed | Reader cost |
+|---|---|---|---|---|
+| Qwen3 0.6B → 1.7B | 3.530 | **3.143** | 59% | +0.001 |
+| Qwen3 1.7B → 0.6B | 3.278 | **2.789** | 76% | −0.009 |
+| Llama-3.2 1B → 3B | 3.097 | **3.009** | 19% | +0.090 (w = 0.25: +0.015) |
+
+HotpotQA (distractor setting, 10 real passages): informative only where the receiver uses the
+passages. Qwen 1.7B → 0.6B at 16×: answer found 15% → 21%, F1 16 → 19, answer NLL 4.40 → 3.87 with
+the shared basis. Qwen3-1.7B and the Llama reader do not separate the methods (see Limits).
+
+### Pending (scripts in `scripts/`)
+
+- Llama-3.2 3B → 1B; three models reading one cache (Qwen3 0.6B → 1.7B + 4B).
+- **Mapper comparison** (`experiments/05_mapper_comparison.py`): the receiver also gets the strongest
+  closed-form decoders, CacheBridge / Heo-style per-head ridge from the top-8 source layers, both
+  for uncompressed transfer and on top of the stored codes. This tests whether the shared basis still
+  helps once the transfer map is strong.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `experiments/01_lowrank_vs_quant.py` | Page SVD / shared-basis SVD / low-rank + quantization vs quantization at equal bytes |
+| `experiments/02_shared_codec_fp16.py` | Shared codec, fp16 coefficients, rank sweep, Qwen3 0.6B → 1.7B |
+| `experiments/03_shared_codec_quantized.py` | Adds quantization and water-filling; both directions |
+| `experiments/04_shared_codec_extended.py` | Any family (mismatched head sizes / layer counts), N receivers, WikiText-2 + HotpotQA + CNN/DailyMail |
+| `experiments/05_mapper_comparison.py` | Strongest closed-form mappers and decoders as baselines |
+| `analysis/` | Scripts that turn raw JSON into the tables in `results/tables/` |
+| `results/raw/` | Raw JSON outputs |
+| `scripts/` | Colab run chains (sequential runs, automatic reconnection after dropped connections) |
+| `docs/related_work_and_gaps.md` | Literature map, gap analysis and novelty checks |
+
+## Reproducing
+
+The experiments run on Google Colab through the [Colab CLI](https://github.com/googlecolab/google-colab-cli):
+
+```bash
+uv tool install google-colab-cli      # then sign in on first use
+colab new -s run --gpu T4
+printf 'import os\nos.environ.update(KV_SRC="Qwen/Qwen3-0.6B", KV_TGTS="Qwen/Qwen3-1.7B", KV_DTYPE="fp32", KV_OUT="/content/out.json")\n' | colab exec -s run
+colab exec -s run --timeout 0 -f experiments/04_shared_codec_extended.py
+colab download -s run /content/out.json results/raw/out.json
+python analysis/analyze_extended.py results/raw/out.json
+```
+
+Set `KV_SMOKE=1` for a 5-minute check. Llama models use the ungated `unsloth/Llama-3.2-*` mirrors
+in fp16. A full run takes 30–60 minutes on a T4.
+
+## Limits
+
+- Small models (0.6B–3B), two families, ~6k scored tokens per perplexity setting, 80–100 task items.
+- The cross-model map uses only 3 neighbouring source layers (the mapper comparison addresses this).
+  When the receiver is much larger, the linear map is the bottleneck (Llama 1B → 3B recovers only
+  ~38% of the prefix's value on CNN/DailyMail even uncompressed).
+- HotpotQA zero-shot is too noisy at this scale for models that barely use the passages.
+- Simulated quantization; no kernels, latency or memory measurements.
+- Novelty: no prior work found that stores one compressed cache read by different models without
+  training (see `docs/related_work_and_gaps.md`), but the components are standard (reduced-rank
+  regression, transform coding, closed-form transfer). Closest precedents: KVTC, Heo et al.
+  (2608.03893), CacheBridge (2609.00891), BellowsKV (2610.35023).

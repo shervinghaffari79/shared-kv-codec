@@ -1,0 +1,49 @@
+Qwen/Qwen2.5-1.5B  exp=main  head_dim=128
+exact-cache PPL (tokens 256+): 7.588
+
+method                 bytes  ratio     PPL    dPPL   K err   V err
+quant2b                 2560  6.40x   8.202  +0.614  0.0573  0.2795
+pagesvd_int8            2560  6.40x   8.634  +1.046  0.0556  0.2638
+shared_k4               2560  6.40x  10.172  +2.584  0.0996  0.4385
+pagesvd                 2560  6.40x  10.252  +2.664  0.1162  0.4579
+shared_k2               2560  6.40x  10.570  +2.982  0.0999  0.4661
+pagesvd_post            2560  6.40x  10.732  +3.144  0.1698  0.4585
+shared_k0               2560  6.40x  12.558  +4.970  0.1281  0.5465
+
+quant3b                 3584  4.57x   7.658  +0.069  0.0106  0.0511
+pagesvd_int8            3584  4.57x   8.096  +0.507  0.0350  0.1822
+pagesvd                 3584  4.57x   9.403  +1.815  0.0826  0.3574
+shared_k4               3584  4.57x   9.470  +1.882  0.0728  0.3731
+pagesvd_post            3584  4.57x   9.787  +2.199  0.1258  0.3577
+shared_k2               3584  4.57x   9.834  +2.246  0.0751  0.4040
+shared_k0               3584  4.57x  11.513  +3.925  0.0986  0.4798
+
+quant4b                 4608  3.56x   7.602  +0.014  0.0023  0.0111
+pagesvd_int8            4608  3.56x   7.820  +0.232  0.0224  0.1255
+pagesvd                 4608  3.56x   8.761  +1.173  0.0609  0.2837
+shared_k4               4608  3.56x   8.879  +1.291  0.0552  0.3235
+pagesvd_post            4608  3.56x   9.074  +1.486  0.0955  0.2840
+shared_k2               4608  3.56x   9.158  +1.570  0.0580  0.3535
+shared_k0               4608  3.56x  10.508  +2.920  0.0770  0.4240
+
+Page-subspace statistics, averaged over layers (mean over heads/pages/seqs; newdirs = median)
+
+rank r=8
+tensor   own E  par E root E par ov root ov new|par new|root
+k_pre    0.907  0.811  0.788  0.539   0.530    5.00     5.18
+k_post   0.860  0.645  0.495  0.359   0.296    6.54     6.93
+v        0.615  0.328  0.303  0.357   0.340    5.93     6.04
+
+rank r=16
+tensor   own E  par E root E par ov root ov new|par new|root
+k_pre    0.957  0.857  0.844  0.523   0.524   10.14    10.32
+k_post   0.931  0.695  0.554  0.386   0.346   12.18    13.11
+v        0.790  0.426  0.404  0.368   0.356   11.82    11.93
+
+rank r=32
+tensor   own E  par E root E par ov root ov new|par new|root
+k_pre    0.990  0.906  0.906  0.559   0.575   20.75    20.79
+k_post   0.981  0.757  0.631  0.457   0.436   23.93    24.86
+v        0.939  0.552  0.539  0.423   0.417   23.79    24.32
+
+meta: {'model': 'Qwen/Qwen2.5-1.5B', 'exp': 'main', 'head_dim': 128, 'page': 64, 'root': 256, 'seq': 2048, 'nseq': 8, 'torch': '2.14.1+cu130', 'seconds': 1980.088537454605}
