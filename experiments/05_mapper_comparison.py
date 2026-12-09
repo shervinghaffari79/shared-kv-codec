@@ -376,7 +376,7 @@ for c in range(NCAL):
 log("pass 2 done")
 
 COV = {}
-score = torch.zeros(LA, LB, device=dev)
+selscore = torch.zeros(LA, LB, device=dev)
 for key in list(PH):
     kind, h = key; st = PH.pop(key)
     n_ = st["n"]; mx = st["sx"] / n_; my = st["sy"] / n_
@@ -390,9 +390,9 @@ for key in list(PH):
         Cb = Cxy[bj].double()
         S = torch.linalg.solve(Cj, Cb)
         num = (Cb * S).sum(0).view(LB, dB).sum(1)
-        score[j] += (num / vy.view(LB, dB).sum(1)).float() / (2 * NHB)
+        selscore[j] += (num / vy.view(LB, dB).sum(1)).float() / (2 * NHB)
 del PH; torch.cuda.empty_cache()
-SEL = {l: sorted(score[:, l].topk(KSEL).indices.tolist()) for l in range(LB)}
+SEL = {l: sorted(selscore[:, l].topk(KSEL).indices.tolist()) for l in range(LB)}
 log("selected source layers (target layer: sources):", {l: SEL[l] for l in range(0, LB, max(1, LB // 6))})
 
 CB = {}; fit_cb = {}
