@@ -70,3 +70,27 @@
      16x  0.25 |    1.920 |     3.054     2.754 |   -49%
      16x     1 |    1.995 |     3.009     2.731 |   -18%
 
+== results/raw/m_llama_rev.json: reader Llama-3.2-3B -> receiver Llama-3.2-1B (stage=done, dtype=torch.float16, top-k=8)
+
+-- WikiText-2 perplexity (lower is better)
+  exact: reader 7.538  receiver 9.342   no prefix (receiver) 17.457
+  uncompressed transfer to receiver: 3-neighbour 11.450   per-head top-8 11.475
+  budget     w |   reader | recv slot recv top8 | gap closed (top8)
+     32x     0 |    8.367 |    14.657    11.880 | 
+     32x  0.25 |    8.369 |    13.512    11.880 |     0%
+     32x     1 |    8.461 |    12.695    11.642 |    55%
+     16x     0 |    7.991 |    14.226    11.149 | 
+     16x  0.25 |    7.998 |    12.896    11.085 |   -21%
+     16x     1 |    8.052 |    12.196    11.004 |   -48%
+
+-- CNN/DM summary NLL (lower is better)
+  exact: reader 1.680  receiver 1.772   no prefix (receiver) 3.418
+  uncompressed transfer to receiver: 3-neighbour 2.450   per-head top-8 2.265
+  budget     w |   reader | recv slot recv top8 | gap closed (top8)
+     32x     0 |    2.004 |     3.207     2.404 | 
+     32x  0.25 |    2.023 |     3.073     2.447 |   -30%
+     32x     1 |    2.078 |     2.855     2.372 |    23%
+     16x     0 |    1.868 |     3.170     2.171 | 
+     16x  0.25 |    1.874 |     2.908     2.174 |     3%
+     16x     1 |    1.894 |     2.679     2.153 |   -18%
+

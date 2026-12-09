@@ -119,6 +119,10 @@ the top-8 decoder (fp32, T4); lower is better:
 | | WikiText-2 ppl, 16× | 9.41 | 9.42 | 9.31 | | −0.07 |
 | | CNN/DM NLL, 32× | 3.017 | 3.046 | 3.038 | 2.638 / 2.984 | +0.21 |
 | | CNN/DM NLL, 16× | 2.716 | 2.754 | 2.731 | | +0.09 |
+| Llama 3B → 1B (fp16) | WikiText-2 ppl, 32× | 11.88 | 11.88 | 11.64 | 11.45 / 11.48 | +0.09 |
+| | WikiText-2 ppl, 16× | 11.15 | 11.09 | 11.00 | | +0.06 |
+| | CNN/DM NLL, 32× | 2.404 | 2.447 | 2.372 | 2.450 / 2.265 | +0.07 |
+| | CNN/DM NLL, 16× | 2.171 | 2.174 | 2.153 | | +0.03 |
 
 - Qwen: the shared basis (w=1) still helps with the strong decoder in all 8 cells, but by less. At 16×,
   0.6B → 1.7B: −0.44 ppl / −0.10 NLL with top-8 against −1.71 / −0.39 with the 3-neighbour decoder;
@@ -128,11 +132,16 @@ the top-8 decoder (fp32, T4); lower is better:
   slightly (−0.10 at 16×), CNN/DM gets slightly worse (+0.015 at 16×, +0.021 at 32×), and the reader
   pays more than in Qwen. Here the strong decoder recovers essentially all of the shared-basis gain
   (with the 3-neighbour decoder: −1.04 ppl / −0.09 NLL at 16×).
-- With the shared basis (w=1), the top-8 decoder on 16× codes beats both uncompressed transfer
-  baselines in both directions. Rank-limited codes act
+- Llama 3B → 1B: small gains remain (16×: −0.15 ppl / −0.018 NLL, against −2.03 / −0.49 with the
+  3-neighbour decoder), at a reader cost of +0.06 ppl / +0.03 NLL.
+- Overall: with a strong receiver decoder, the shared basis gives small receiver gains in 3 of 4
+  directions and none in Llama 1B → 3B. Most of its earlier advantage came from compensating for a
+  weak decoder; the remaining effect is small and not worth much reader cost.
+- The top-8 decoder on 16× codes beats both uncompressed transfer baselines in Qwen (with w=1) and
+  in Llama 3B → 1B (even with w=0), not in Llama 1B → 3B. Rank-limited codes act
   as a regulariser; the per-head CacheBridge-style map (head h reads only head h) is weaker than the
   full-width 3-neighbour map here, since heads are not aligned across models.
-- Running: Llama 3B → 1B, then a full-width top-8 uncompressed map (every target head reads every
+- Running: a full-width top-8 uncompressed map (every target head reads every
   source head; the strongest uncompressed linear baseline).
 
 ## Repository layout
