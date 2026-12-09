@@ -180,6 +180,14 @@ PAIRS = sorted({(min(i, j), max(i, j)) for mp in MAPS.values() for S in mp.value
 CROSS = sorted({(j, l) for mp in MAPS.values() for l, S in mp.items() for j in S})
 log(f"top-{KSEL} full width: {len(PAIRS)} source blocks, {len(CROSS)} cross blocks, hold-out {NHOLD} of {NCAL} seqs")
 
+def trim():
+    import ctypes, gc
+    gc.collect()
+    try: ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except OSError: pass
+    import resource
+    log("peak host RSS %.2f GB" % (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6))
+
 def gather(blocks, S, d):
     k = len(S); C = torch.empty(k * d, k * d, dtype=torch.float64, device=dev)
     for a, i in enumerate(S):
@@ -200,7 +208,9 @@ for kind in "kv":
     XX = {p: torch.zeros(HDA, HDA, device=dev) for p in PAIRS}
     XY = {c: torch.zeros(HDA, HDB, device=dev) for c in CROSS}
     sx = {j: torch.zeros(HDA, device=dev) for j in USED}; sy = {l: torch.zeros(HDB, device=dev) for l in range(LB)}
-    HA = {j: [] for j in USED}; HB = {l: [] for l in range(LB)}
+    NH_TOK = NHOLD * (P - SINK)   # held-out activations, fp16 on the CPU (the T4 runtime has 12 GB of RAM)
+    HA = {j: torch.empty(NH_TOK, HDA, dtype=torch.float16) for j in USED}
+    HB = {l: torch.empty(NH_TOK, HDB, dtype=torch.float16) for l in range(LB)}
     shA, shB, n_tr = {}, {}, 0
     for c in range(NCAL):
         ids = ids_train[c * P:(c + 1) * P]
@@ -217,13 +227,13 @@ for kind in "kv":
             for j in USED: sx[j] += Xs[j].sum(0)
             for l in range(LB): sy[l] += Ys[l].sum(0)
         else:
-            for j in USED: HA[j].append(Xs[j].cpu())
-            for l in range(LB): HB[l].append(Ys[l].cpu())
+            r0 = (c - NTR) * (P - SINK)
+            for j in USED: HA[j][r0:r0 + P - SINK] = Xs[j].half().cpu()
+            for l in range(LB): HB[l][r0:r0 + P - SINK] = Ys[l].half().cpu()
         del kvA, kvB, Xs, Ys
         if c % 8 == 0: log(kind, "calib seq", c)
-    HA = {j: torch.cat(v) for j, v in HA.items()}; HB = {l: torch.cat(v) for l, v in HB.items()}
     XX = {p: v.cpu() for p, v in XX.items()}; XY = {c: v.cpu() for c, v in XY.items()}
-    torch.cuda.empty_cache()
+    torch.cuda.empty_cache(); trim()
     for l in range(LB):
         for mname, mp in MAPS.items():
             S = mp[l]
@@ -258,7 +268,7 @@ for kind in "kv":
                 if mname == "top" and lam == RIDGE and CHOSEN[(kind, l)] == RIDGE:
                     W[("top tuned", kind, l)] = W[(tag, kind, l)]
             del Sxx, Sxy, Xh, Yh, Cm, Cxy
-    del XX, XY, HA, HB; torch.cuda.empty_cache()
+    del XX, XY, HA, HB; torch.cuda.empty_cache(); trim()
     log("fitted", kind, "chosen ridge per target layer:", [CHOSEN[(kind, l)] for l in range(LB)])
 
 _up = {}
