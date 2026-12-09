@@ -141,8 +141,25 @@ the top-8 decoder (fp32, T4); lower is better:
   in Llama 3B → 1B (even with w=0), not in Llama 1B → 3B. Rank-limited codes act
   as a regulariser; the per-head CacheBridge-style map (head h reads only head h) is weaker than the
   full-width 3-neighbour map here, since heads are not aligned across models.
-- Running: a full-width top-8 uncompressed map (every target head reads every
-  source head; the strongest uncompressed linear baseline).
+
+### Full-width top-8 uncompressed transfer, `results/tables/07_fullwidth_transfer.txt`
+
+The strongest uncompressed linear baseline: each target layer (all heads) is a ridge regression on the
+full-width K or V of the same 8 source layers the top-8 decoder uses, so every target head reads every
+source head. Ridge either fixed (1e-3 × mean eigenvalue, as everywhere else) or tuned per layer on 8
+held-out calibration sequences (by reconstruction error) and refitted on all 48. The refitted
+3-neighbour map reproduces the mapper run exactly (consistency check).
+
+| Receiver | 3-nbr | per-head top-8 | **full-width top-8, ridge 1e-3** | full-width top-8, tuned | best compressed (16×, w=1, top-8 decoder) |
+|---|---|---|---|---|---|
+| Qwen 0.6B → 1.7B, WikiText-2 ppl | 18.27 | 19.13 | **17.56** | 18.00 | 18.11 |
+| Qwen 0.6B → 1.7B, CNN/DM NLL | 2.874 | 3.161 | **2.712** | 2.809 | 2.853 |
+
+- The full-width top-8 map beats every compressed configuration, so "compressed codes beat
+  uncompressed transfer" does not hold against the strongest uncompressed baseline (Qwen 0.6B → 1.7B).
+- Tuning the ridge for reconstruction error picks stronger regularisation and is worse downstream
+  than the fixed small ridge: reconstruction error is not the right selection criterion for transfer.
+- Running: Qwen 1.7B → 0.6B, Llama 1B ↔ 3B.
 
 ## Repository layout
 

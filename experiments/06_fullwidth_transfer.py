@@ -52,7 +52,7 @@ tok = AutoTokenizer.from_pretrained(SRC)
 names = [SRC] + TGTS
 M = {}
 for n in names:
-    m = AutoModelForCausalLM.from_pretrained(n, dtype=DT).to(dev).eval()
+    m = AutoModelForCausalLM.from_pretrained(n, dtype=DT, device_map=dev).eval()   # straight to GPU: less host RAM
     c = m.config
     hd = getattr(c, "head_dim", None) or c.hidden_size // c.num_attention_heads
     M[n] = dict(model=m, L=c.num_hidden_layers, NH=c.num_key_value_heads, DH=hd, HD=c.num_key_value_heads * hd)
@@ -185,8 +185,8 @@ def trim():
     gc.collect()
     try: ctypes.CDLL("libc.so.6").malloc_trim(0)
     except OSError: pass
-    import resource
-    log("peak host RSS %.2f GB" % (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6))
+    rss = [l for l in open("/proc/self/status") if l.startswith("VmRSS")][0].split()[1]
+    log("host RSS %.2f GB" % (int(rss) / 1e6))
 
 def gather(blocks, S, d):
     k = len(S); C = torch.empty(k * d, k * d, dtype=torch.float64, device=dev)
