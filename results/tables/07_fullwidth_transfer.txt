@@ -97,3 +97,36 @@
   compressed 16x, w=0.25, top-8 decoder            2.754
   compressed 16x, w=1, top-8 decoder               2.731
 
+== Llama-3.2-3B -> Llama-3.2-1B   (results/raw/fw_llama_rev.json + results/raw/m_llama_rev.json)
+   tuned ridge (per target layer and tensor): 0.0001: 1, 0.0003: 1, 0.01: 2, 0.03: 4, 0.1: 21, 0.3: 3
+
+-- WikiText-2 perplexity (lower is better)
+  exact (receiver's own cache)                     9.342
+  no prefix                                        17.457
+  uncompressed: 3-neighbour (mapper run)           11.450
+  uncompressed: 3-neighbour (refit, check)         11.451
+  uncompressed: per-head top-8                     11.475
+  uncompressed: full-width top-8, ridge 1e-3       10.594
+  uncompressed: full-width top-8, ridge tuned      10.803
+  compressed 32x, w=0, top-8 decoder               11.880
+  compressed 32x, w=0.25, top-8 decoder            11.880
+  compressed 32x, w=1, top-8 decoder               11.642
+  compressed 16x, w=0, top-8 decoder               11.149
+  compressed 16x, w=0.25, top-8 decoder            11.085
+  compressed 16x, w=1, top-8 decoder               11.004
+
+-- CNN/DM summary NLL (lower is better)
+  exact (receiver's own cache)                     1.772
+  no prefix                                        3.418
+  uncompressed: 3-neighbour (mapper run)           2.450
+  uncompressed: 3-neighbour (refit, check)         2.450
+  uncompressed: per-head top-8                     2.265
+  uncompressed: full-width top-8, ridge 1e-3       2.031
+  uncompressed: full-width top-8, ridge tuned      2.087
+  compressed 32x, w=0, top-8 decoder               2.404
+  compressed 32x, w=0.25, top-8 decoder            2.447
+  compressed 32x, w=1, top-8 decoder               2.372
+  compressed 16x, w=0, top-8 decoder               2.171
+  compressed 16x, w=0.25, top-8 decoder            2.174
+  compressed 16x, w=1, top-8 decoder               2.153
+

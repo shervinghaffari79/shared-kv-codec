@@ -7,9 +7,19 @@ compressed into a small number of coefficients per token and quantized. Every mo
 the source included, reads the same stored cache through its own linear decoder. Everything is
 fitted in closed form from a little calibration text: no training, no changes to the models.
 
-The main finding so far: the obvious codec, the reading model's own PCA basis, throws away what the
-other models need. A basis fitted jointly for all readers (closed-form reduced-rank regression) is
-clearly better for the receiving model at little or no cost to the reader.
+Findings so far (four directions, Qwen3 0.6B ↔ 1.7B and Llama-3.2 1B ↔ 3B):
+
+- With a simple 3-neighbour decoder, a basis fitted jointly for all readers (closed-form reduced-rank
+  regression) is clearly better for the receiving model than the reader's own PCA basis (sections 2–4).
+- **That advantage mostly disappears once the receiver uses a strong decoder** (top-8 source layers,
+  section 5): small receiver gains remain in 3 of 4 directions, none in Llama 1B → 3B. Most of the
+  earlier gain came from compensating for a weak decoder.
+- **The strongest uncompressed map beats every compressed cache** (full-width ridge from the top-8
+  source layers, section 6). At 16× the compressed cache costs about 0.4–0.7 perplexity against it,
+  and 0.05–0.5 summary NLL; the cost is largest when the receiver is much larger (Llama 1B → 3B).
+- What remains: one 16× cache that the source reads almost losslessly and other models read in
+  closed form, at a quality loss against uncompressed transfer. A selective-recompute comparison
+  (receiver compute budget vs quality) is running.
 
 > Status: research in progress. Results below are from small models (0.6B–3B) on a free/paid Colab
 > T4. See [Limits](#limits) before citing anything.
@@ -98,7 +108,7 @@ the 1.7B / 4B receivers' gap to uncompressed transfer; the reader's cost is at m
 and +0.02 NLL (w = 0.25: +0.01 / +0.007). On HotpotQA the 0.6B → 4B transfer itself fails
 (uncompressed transfer scores below no passages), so that cell cannot separate the methods.
 
-### Mapper comparison (strongest closed-form decoders), `results/tables/06_mapper_comparison.txt`
+### 5. Mapper comparison (strongest closed-form decoders), `results/tables/06_mapper_comparison.txt`
 
 The receiver also gets a stronger decoder: per-target-head ridge from the codes of the top-8 source
 layers (chosen per target layer by single-layer fit, as in Heo et al. / CacheBridge), instead of the
@@ -143,7 +153,7 @@ the top-8 decoder (fp32, T4); lower is better:
   as a regulariser; the per-head CacheBridge-style map (head h reads only head h) is weaker than the
   full-width 3-neighbour map here, since heads are not aligned across models.
 
-### Full-width top-8 uncompressed transfer, `results/tables/07_fullwidth_transfer.txt`
+### 6. Full-width top-8 uncompressed transfer, `results/tables/07_fullwidth_transfer.txt`
 
 The strongest uncompressed linear baseline: each target layer (all heads) is a ridge regression on the
 full-width K or V of the same 8 source layers the top-8 decoder uses, so every target head reads every
@@ -159,16 +169,17 @@ held-out calibration sequences (by reconstruction error) and refitted on all 48.
 | Qwen 1.7B → 0.6B, CNN/DM NLL | 2.631 | 2.797 | 2.567 | **2.566** | 2.622 |
 | Llama 1B → 3B, WikiText-2 ppl | 9.06 | 10.00 | **8.58** | 8.75 | 9.31 |
 | Llama 1B → 3B, CNN/DM NLL | 2.638 | 2.984 | **2.224** | 2.350 | 2.716 |
+| Llama 3B → 1B, WikiText-2 ppl | 11.45 | 11.48 | **10.59** | 10.80 | 11.00 |
+| Llama 3B → 1B, CNN/DM NLL | 2.450 | 2.265 | **2.031** | 2.087 | 2.153 |
 
-- The full-width top-8 map beats every compressed configuration in every direction so far, so
+- The full-width top-8 map beats every compressed configuration in all four directions, so
   "compressed codes beat uncompressed transfer" does not hold against the strongest uncompressed baseline.
 - Tuning the ridge for reconstruction error picks stronger regularisation and is no better downstream
-  than the fixed small ridge (worse on perplexity, equal or worse on CNN/DM): reconstruction error is
-  not the right selection criterion for transfer.
+  than the fixed small ridge in all four directions (worse on perplexity, equal or worse on CNN/DM):
+  reconstruction error is not the right selection criterion for transfer.
 - Llama 1B → 3B: the full-width map recovers 65% of the prefix's value on CNN/DM (3-neighbour: 38%),
   and the 16× compressed cache falls well behind it (+0.49 NLL): when the receiver is much larger,
   compression costs a lot.
-- Running: Llama 3B → 1B.
 
 ## Repository layout
 
@@ -179,6 +190,8 @@ held-out calibration sequences (by reconstruction error) and refitted on all 48.
 | `experiments/03_shared_codec_quantized.py` | Adds quantization and water-filling; both directions |
 | `experiments/04_shared_codec_extended.py` | Any family (mismatched head sizes / layer counts), N receivers, WikiText-2 + HotpotQA + CNN/DailyMail |
 | `experiments/05_mapper_comparison.py` | Strongest closed-form mappers and decoders as baselines |
+| `experiments/06_fullwidth_transfer.py` | Full-width top-8 uncompressed ridge map (strongest uncompressed linear baseline), ridge tuned on held-out data |
+| `experiments/07_selective_recompute.py` | Receiver compute budget vs quality: rank-disagreement (RaReCache), random, suffix and layer-prefix recompute on full-width and 16× compressed caches |
 | `analysis/` | Scripts that turn raw JSON into the tables in `results/tables/` |
 | `results/raw/` | Raw JSON outputs |
 | `scripts/` | Colab run chains (sequential runs, automatic reconnection after dropped connections) |
@@ -203,11 +216,12 @@ in fp16. A full run takes 30–60 minutes on a T4.
 ## Limits
 
 - Small models (0.6B–3B), two families, ~6k scored tokens per perplexity setting, 80–100 task items.
-- The main tables use a 3-neighbour cross-model map; the mapper comparison adds top-8 decoders.
-  When the receiver is much larger, the linear map is the bottleneck (Llama 1B → 3B recovers only
-  ~38% of the prefix's value on CNN/DailyMail even uncompressed).
+- Sections 2–4 use a 3-neighbour cross-model map, which understates transfer: the full-width top-8
+  map recovers 65% of the prefix's value on CNN/DailyMail for Llama 1B → 3B, against 38% with
+  3-neighbour. Sections 5–6 supersede the earlier shared-basis conclusions.
 - HotpotQA zero-shot is too noisy at this scale for models that barely use the passages.
-- Simulated quantization; no kernels, latency or memory measurements.
+- Simulated quantization; no kernels, latency or memory measurements. Compute costs are counted in
+  multiply-adds, not measured.
 - Novelty: no prior work found that stores one compressed cache read by different models without
   training (see `docs/related_work_and_gaps.md`), but the components are standard (reduced-rank
   regression, transform coding, closed-form transfer). Closest precedents: KVTC, Heo et al.
