@@ -20,7 +20,9 @@ Findings so far (four directions, Qwen3 0.6B ↔ 1.7B and Llama-3.2 1B ↔ 3B):
 - What remains: one 16× cache that the source reads almost losslessly and other models read in
   closed form. With selective recompute (section 7), its gap to the uncompressed map closes by
   ρ ≈ 0.3–0.5 for Qwen 0.6B → 1.7B, where its decoder is also 4× cheaper than the full-width map; for
-  Llama 1B → 3B the gap only narrows and the uncompressed map wins at equal compute.
+  Llama 1B → 3B the gap only narrows and the uncompressed map wins at equal compute. For large-to-small
+  transfer (Qwen 1.7B → 0.6B) the full-width map costs more than the receiver's own prefill, while
+  the 16× cache plus 30% recompute reaches nearly the same quality at 0.57 of a prefill.
 
 > Status: research in progress. Results below are from small models (0.6B–3B) on a free/paid Colab
 > T4. See [Limits](#limits) before citing anything.
@@ -223,6 +225,20 @@ disagreement only). Exact cache: 7.54 ppl, 1.680 NLL. Map cost: full-width 8%, 1
 | 16× shared cache (w=1) | 2.731 | 2.435 | 2.224 | 2.086 | 1.884 |
 | 16× own basis (w=0) | 2.716 | 2.440 | 2.222 | 2.066 | 1.873 |
 
+Qwen3-1.7B → 0.6B (large to small). Exact cache: 19.22 ppl, 2.334 NLL. Map cost: **full-width 107%**
+(more than the receiver's own prefill), 16× decoder 27%.
+
+| Receiver budget ρ | 0 | 0.1 | 0.2 | 0.3 | 0.5 |
+|---|---|---|---|---|---|
+| WikiText-2 ppl: no transfer | 40.96 | 28.44 | 25.70 | 24.57 | 22.35 |
+| full-width top-8 map | 21.44 | 20.76 | 20.39 | 20.12 | 19.54 |
+| 16× shared cache (w=1) | 21.99 | 21.17 | 20.61 | 20.19 | 19.80 |
+| 16× own basis (w=0) | 22.60 | 21.54 | 20.87 | 20.32 | 19.89 |
+| CNN/DM NLL: no transfer | 4.261 | 3.981 | 3.826 | 3.682 | 3.427 |
+| full-width top-8 map | 2.567 | 2.515 | 2.474 | 2.447 | 2.391 |
+| 16× shared cache (w=1) | 2.622 | 2.551 | 2.505 | 2.462 | 2.395 |
+| 16× own basis (w=0) | 2.652 | 2.573 | 2.526 | 2.481 | 2.406 |
+
 - Transfer plus recompute beats prefilling only the end of the prompt at every budget, by a wide
   margin (ρ = 0.3: 16.0 vs 19.1 ppl, 2.51 vs 3.57 NLL).
 - Qwen 0.6B → 1.7B: recompute closes the gap between the 16× cache and the uncompressed map, from
@@ -233,11 +249,17 @@ disagreement only). Exact cache: 7.54 ppl, 1.680 NLL. Map cost: full-width 8%, 1
 - Llama 1B → 3B: recompute narrows the gap but does not close it (0.73 ppl / 0.51 NLL at ρ = 0,
   0.15 / 0.06 at ρ = 0.5). The full-width map is cheap here (8% vs 4%), so at equal receiver compute
   the uncompressed map wins; the 16× cache only saves storage. Shared and own basis are equal.
-- Rank disagreement does not beat random selection here (random is equal or better at ρ ≤ 0.3 in
-  both directions, clearly better on Llama CNN/DM). RaReCache's advantage comes from skipping shared prompt templates, which these tasks do
+- Qwen 1.7B → 0.6B: the full-width map costs more than the receiver's own prefill, so it saves no
+  compute at all. The 16× cache (27% decoder) at ρ = 0.3 spends 0.57 of a prefill and is within
+  0.07 ppl / 0.015 NLL of the full-width map at the same ρ. When a large model's cache serves a
+  smaller one, the compressed cache is the only one of the two that saves compute. The shared basis
+  is slightly better than the own basis at every budget.
+- Rank disagreement does not reliably beat random selection here: random is equal or better in
+  Qwen 0.6B → 1.7B and clearly better on Llama 1B → 3B CNN/DM; rank disagreement is better on
+  Qwen 1.7B → 0.6B CNN/DM. RaReCache's advantage comes from skipping shared prompt templates, which these tasks do
   not have. The layer prefix is worse; the suffix is competitive on Llama perplexity but poor on
   CNN/DM.
-- Running: Qwen 1.7B → 0.6B, Llama 3B → 1B.
+- Running: Llama 3B → 1B.
 
 ## Repository layout
 
