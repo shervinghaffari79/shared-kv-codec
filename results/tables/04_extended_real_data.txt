@@ -169,3 +169,60 @@ transfer uncompressed                                -                     nll 2
 16x w=0.25                                   nll 1.920                     nll 3.054
 16x w=1                                      nll 1.995                     nll 3.009
   share of gap to uncompressed transfer closed, Llama-3.2-3B (ans_nll): 32x w=0.25: +5%, 32x w=1: +10%, 16x w=0.25: +9%, 16x w=1: +19%
+
+######## Llama-3.2-3B reads -> Llama-3.2-1B   (torch.float16, calib=48, ppl seqs=24, HotpotQA=80, CNN/DM=100)
+
+== WikiText-2 perplexity
+config                                    Llama-3.2-3B                  Llama-3.2-1B
+exact                                             7.54                          9.34
+no prefix                                            -                         17.46
+transfer uncompressed                                -                         11.45
+64x oracle own PCA                                   -                         13.81
+64x w=0                                           9.49                         15.67
+64x w=0.25                                        9.53                         14.69
+64x w=1                                           9.77                         13.78
+64x w=inf                                        10.75                         13.26
+32x oracle own PCA                                   -                         11.57
+32x w=0                                           8.37                         14.66
+32x w=0.25                                        8.37                         13.51
+32x w=1                                           8.46                         12.69
+32x w=inf                                         9.67                         12.25
+16x oracle own PCA                                   -                         10.45
+16x w=0                                           7.99                         14.23
+16x w=0.25                                        8.00                         12.90
+16x w=1                                           8.05                         12.20
+16x w=inf                                         9.06                         11.77
+8x oracle own PCA                                    -                         10.13
+8x w=0                                            7.95                         14.15
+8x w=0.25                                         7.96                         12.79
+8x w=1                                            8.01                         12.12
+8x w=inf                                          8.96                         11.70
+  share of gap to uncompressed transfer closed, Llama-3.2-1B (ppl): 64x w=0.25: +23%, 64x w=1: +45%, 64x w=inf: +57%, 32x w=0.25: +36%, 32x w=1: +61%, 32x w=inf: +75%, 16x w=0.25: +48%, 16x w=1: +73%, 16x w=inf: +88%, 8x w=0.25: +50%, 8x w=1: +75%, 8x w=inf: +91%
+
+== HotpotQA: answer found / F1 / answer NLL
+config                                    Llama-3.2-3B                  Llama-3.2-1B
+exact                               52% F1 49 nll 1.20            35% F1 36 nll 1.57
+no prefix                                            -            14% F1 11 nll 3.21
+transfer uncompressed                                -            12% F1 15 nll 2.51
+32x w=0                             49% F1 45 nll 1.55            12% F1 11 nll 3.11
+32x w=0.25                          48% F1 44 nll 1.57             10% F1 9 nll 3.03
+32x w=1                             48% F1 40 nll 1.71            11% F1 12 nll 2.88
+16x oracle own PCA                                   -            32% F1 32 nll 1.76
+16x w=0                             46% F1 43 nll 1.28             10% F1 9 nll 3.09
+16x w=0.25                          46% F1 43 nll 1.31            10% F1 10 nll 2.93
+16x w=1                             44% F1 41 nll 1.36            11% F1 12 nll 2.75
+  share of gap to uncompressed transfer closed, Llama-3.2-1B (ans_nll): 32x w=0.25: +14%, 32x w=1: +39%, 16x w=0.25: +28%, 16x w=1: +59%
+
+== CNN/DailyMail summary NLL per token
+config                                    Llama-3.2-3B                  Llama-3.2-1B
+exact                                        nll 1.680                     nll 1.772
+no prefix                                            -                     nll 3.418
+transfer uncompressed                                -                     nll 2.450
+32x w=0                                      nll 2.004                     nll 3.207
+32x w=0.25                                   nll 2.023                     nll 3.073
+32x w=1                                      nll 2.078                     nll 2.855
+16x oracle own PCA                                   -                     nll 1.905
+16x w=0                                      nll 1.868                     nll 3.170
+16x w=0.25                                   nll 1.874                     nll 2.908
+16x w=1                                      nll 1.894                     nll 2.679
+  share of gap to uncompressed transfer closed, Llama-3.2-1B (ans_nll): 32x w=0.25: +18%, 32x w=1: +46%, 16x w=0.25: +36%, 16x w=1: +68%

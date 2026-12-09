@@ -60,6 +60,7 @@ CNN/DailyMail summary negative log-likelihood per token, 16×, receiver (lower i
 | Qwen3 0.6B → 1.7B | 3.530 | **3.143** | 59% | +0.001 |
 | Qwen3 1.7B → 0.6B | 3.278 | **2.789** | 76% | −0.009 |
 | Llama-3.2 1B → 3B | 3.097 | **3.009** | 19% | +0.090 (w = 0.25: +0.015) |
+| Llama-3.2 3B → 1B | 3.170 | **2.679** | 68% | +0.026 (w = 0.25: +0.006) |
 
 HotpotQA (distractor setting, 10 real passages): informative only where the receiver uses the
 passages. Qwen 1.7B → 0.6B at 16×: answer found 15% → 21%, F1 16 → 19, answer NLL 4.40 → 3.87 with
@@ -67,7 +68,7 @@ the shared basis. Qwen3-1.7B and the Llama reader do not separate the methods (s
 
 ### Pending (scripts in `scripts/`)
 
-- Llama-3.2 3B → 1B; three models reading one cache (Qwen3 0.6B → 1.7B + 4B).
+- Three models reading one cache (Qwen3 0.6B → 1.7B + 4B).
 - **Mapper comparison** (`experiments/05_mapper_comparison.py`): the receiver also gets the strongest
   closed-form decoders, CacheBridge / Heo-style per-head ridge from the top-8 source layers, both
   for uncompressed transfer and on top of the stored codes. This tests whether the shared basis still
