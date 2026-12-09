@@ -102,26 +102,30 @@ and +0.02 NLL (w = 0.25: +0.01 / +0.007). On HotpotQA the 0.6B → 4B transfer i
 
 The receiver also gets a stronger decoder: per-target-head ridge from the codes of the top-8 source
 layers (chosen per target layer by single-layer fit, as in Heo et al. / CacheBridge), instead of the
-3-neighbour decoder. Same stored codes; only the receiver's decoder changes. Qwen3-0.6B reads,
-Qwen3-1.7B receives (fp32, T4):
+3-neighbour decoder. Same stored codes; only the receiver's decoder changes. Receiver results with
+the top-8 decoder (fp32, T4); lower is better:
 
-| Receiver, top-8 decoder | own basis (w=0) | shared w=0.25 | shared w=1 | uncompressed transfer (3-nbr / per-head top-8) |
-|---|---|---|---|---|
-| WikiText-2 ppl, 32× | 19.98 | 19.62 | 19.49 | 18.27 / 19.13 |
-| WikiText-2 ppl, 16× | 18.55 | 18.31 | 18.11 | 18.27 / 19.13 |
-| CNN/DM NLL, 32× | 3.479 | 3.443 | 3.301 | 2.874 / 3.161 |
-| CNN/DM NLL, 16× | 2.951 | 2.928 | 2.853 | 2.874 / 3.161 |
+| Direction | Task, budget | own basis (w=0) | shared w=0.25 | shared w=1 | uncompressed transfer (3-nbr / per-head top-8) | reader cost (w=1 vs w=0) |
+|---|---|---|---|---|---|---|
+| Qwen 0.6B → 1.7B | WikiText-2 ppl, 32× | 19.98 | 19.62 | 19.49 | 18.27 / 19.13 | +0.09 |
+| | WikiText-2 ppl, 16× | 18.55 | 18.31 | 18.11 | | +0.06 |
+| | CNN/DM NLL, 32× | 3.479 | 3.443 | 3.301 | 2.874 / 3.161 | +0.008 |
+| | CNN/DM NLL, 16× | 2.951 | 2.928 | 2.853 | | +0.001 |
+| Qwen 1.7B → 0.6B | WikiText-2 ppl, 32× | 25.28 | 24.96 | 24.29 | 22.16 / 23.58 | +0.11 |
+| | WikiText-2 ppl, 16× | 22.60 | 22.38 | 21.99 | | +0.01 |
+| | CNN/DM NLL, 32× | 3.021 | 3.022 | 2.910 | 2.631 / 2.797 | +0.001 |
+| | CNN/DM NLL, 16× | 2.652 | 2.654 | 2.622 | | −0.009 |
 
-Reader cost at 16×, w=1: +0.06 ppl, +0.001 NLL.
-
-- The shared basis still helps with the strong decoder, but by less: at 16× the w=1 gain is
-  −0.44 ppl / −0.10 NLL with top-8, against −1.71 ppl / −0.39 NLL with the 3-neighbour decoder.
-  A better decoder recovers much of what the shared basis gave.
-- The top-8 decoder on 16× codes beats both uncompressed transfer baselines. Rank-limited codes act
+- The shared basis (w=1) still helps with the strong decoder in all 8 cells, but by less. At 16×,
+  0.6B → 1.7B: −0.44 ppl / −0.10 NLL with top-8 against −1.71 / −0.39 with the 3-neighbour decoder;
+  1.7B → 0.6B: −0.62 / −0.03 against −2.56 / −0.49. A better decoder recovers much of what the
+  shared basis gave. w=0.25 is no longer reliably better than w=0 on CNN/DM.
+- With the shared basis (w=1), the top-8 decoder on 16× codes beats both uncompressed transfer
+  baselines in both directions. Rank-limited codes act
   as a regulariser; the per-head CacheBridge-style map (head h reads only head h) is weaker than the
   full-width 3-neighbour map here, since heads are not aligned across models.
-- Not yet run: a full-width top-8 uncompressed map (the strongest uncompressed baseline).
-- Qwen 1.7B → 0.6B and Llama 1B ↔ 3B are running.
+- Running: Llama 1B ↔ 3B, then a full-width top-8 uncompressed map (every target head reads every
+  source head; the strongest uncompressed linear baseline).
 
 ## Repository layout
 
