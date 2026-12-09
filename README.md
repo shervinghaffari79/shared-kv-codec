@@ -138,7 +138,8 @@ the top-8 decoder (fp32, T4); lower is better:
   directions and none in Llama 1B → 3B. Most of its earlier advantage came from compensating for a
   weak decoder; the remaining effect is small and not worth much reader cost.
 - The top-8 decoder on 16× codes beats both uncompressed transfer baselines in Qwen (with w=1) and
-  in Llama 3B → 1B (even with w=0), not in Llama 1B → 3B. Rank-limited codes act
+  in Llama 3B → 1B (even with w=0), not in Llama 1B → 3B. It does not beat the full-width top-8
+  uncompressed map (next section). Rank-limited codes act
   as a regulariser; the per-head CacheBridge-style map (head h reads only head h) is weaker than the
   full-width 3-neighbour map here, since heads are not aligned across models.
 
