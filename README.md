@@ -157,13 +157,18 @@ held-out calibration sequences (by reconstruction error) and refitted on all 48.
 | Qwen 0.6B → 1.7B, CNN/DM NLL | 2.874 | 3.161 | **2.712** | 2.809 | 2.853 |
 | Qwen 1.7B → 0.6B, WikiText-2 ppl | 22.16 | 23.58 | **21.44** | 21.84 | 21.99 |
 | Qwen 1.7B → 0.6B, CNN/DM NLL | 2.631 | 2.797 | 2.567 | **2.566** | 2.622 |
+| Llama 1B → 3B, WikiText-2 ppl | 9.06 | 10.00 | **8.58** | 8.75 | 9.31 |
+| Llama 1B → 3B, CNN/DM NLL | 2.638 | 2.984 | **2.224** | 2.350 | 2.716 |
 
-- The full-width top-8 map beats every compressed configuration in both Qwen directions, so
+- The full-width top-8 map beats every compressed configuration in every direction so far, so
   "compressed codes beat uncompressed transfer" does not hold against the strongest uncompressed baseline.
 - Tuning the ridge for reconstruction error picks stronger regularisation and is no better downstream
   than the fixed small ridge (worse on perplexity, equal or worse on CNN/DM): reconstruction error is
   not the right selection criterion for transfer.
-- Running: Llama 1B ↔ 3B.
+- Llama 1B → 3B: the full-width map recovers 65% of the prefix's value on CNN/DM (3-neighbour: 38%),
+  and the 16× compressed cache falls well behind it (+0.49 NLL): when the receiver is much larger,
+  compression costs a lot.
+- Running: Llama 3B → 1B.
 
 ## Repository layout
 
