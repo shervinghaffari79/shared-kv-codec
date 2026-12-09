@@ -311,7 +311,8 @@ Latency vs quality at T = 1024 (quality from section 7):
 - Qwen 1.7B → 0.6B: every full-width path is slower than the receiver's own prefill (125–155%).
   The 16× cache saves time only without recompute (26% of a prefill, 21.99 ppl vs 19.22 exact); with
   recompute it costs 91–94% at batch 1, so little is saved.
-- Llama 1B → 3B and 3B → 1B: the full-width map is better at every latency (e.g. Llama 1B → 3B:
+- Llama 1B → 3B and 3B → 1B: the full-width map is better at every latency (on CNN/DM within 0.01
+  NLL in one case; e.g. Llama 1B → 3B:
   28% gives 8.30 / 2.075 against 37% for 8.50 / 2.224 with the 16× cache).
 - Measured latency confirms the multiply-add conclusions: the compressed shared cache wins on
   receiver compute only when the full-width map is costly relative to the receiver. Batched serving,
