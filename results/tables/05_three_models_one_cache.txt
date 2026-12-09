@@ -1,0 +1,60 @@
+
+######## Qwen3-0.6B reads -> Qwen3-1.7B, Qwen3-4B   (torch.bfloat16, calib=48, ppl seqs=24, HotpotQA=80, CNN/DM=100)
+
+== WikiText-2 perplexity
+config                                      Qwen3-0.6B                    Qwen3-1.7B                      Qwen3-4B
+exact                                            19.24                         15.49                         12.43
+no prefix                                            -                         29.99                         24.52
+transfer uncompressed                                -                         18.33                         17.00
+64x oracle own PCA                                   -                         19.08                         15.28
+64x w=0                                          23.40                         24.49                         22.55
+64x w=0.25                                       23.71                         23.68                         21.42
+64x w=1                                          24.40                         23.10                         20.72
+64x w=inf                                        27.47                         23.01                         20.29
+32x oracle own PCA                                   -                         16.60                         13.63
+32x w=0                                          20.43                         22.35                         21.29
+32x w=0.25                                       20.42                         21.25                         19.76
+32x w=1                                          20.60                         20.76                         19.01
+32x w=inf                                        22.47                         20.67                         18.66
+16x oracle own PCA                                   -                         15.92                         13.11
+16x w=0                                          19.62                         21.05                         20.72
+16x w=0.25                                       19.61                         19.97                         18.88
+16x w=1                                          19.69                         19.50                         18.16
+16x w=inf                                        20.74                         19.44                         17.84
+8x oracle own PCA                                    -                         15.78                         13.12
+8x w=0                                           19.54                         20.85                         20.59
+8x w=0.25                                        19.48                         19.73                         18.74
+8x w=1                                           19.53                         19.25                         17.94
+8x w=inf                                         20.58                         19.23                         17.66
+  share of gap to uncompressed transfer closed, Qwen3-1.7B (ppl): 64x w=0.25: +13%, 64x w=1: +23%, 64x w=inf: +24%, 32x w=0.25: +27%, 32x w=1: +40%, 32x w=inf: +42%, 16x w=0.25: +40%, 16x w=1: +57%, 16x w=inf: +59%, 8x w=0.25: +44%, 8x w=1: +63%, 8x w=inf: +64%
+  share of gap to uncompressed transfer closed, Qwen3-4B (ppl): 64x w=0.25: +20%, 64x w=1: +33%, 64x w=inf: +41%, 32x w=0.25: +36%, 32x w=1: +53%, 32x w=inf: +61%, 16x w=0.25: +49%, 16x w=1: +69%, 16x w=inf: +77%, 8x w=0.25: +52%, 8x w=1: +74%, 8x w=inf: +82%
+
+== HotpotQA: answer found / F1 / answer NLL
+config                                      Qwen3-0.6B                    Qwen3-1.7B                      Qwen3-4B
+exact                               24% F1 22 nll 3.32            25% F1 16 nll 6.31            61% F1 62 nll 1.69
+no prefix                                            -             14% F1 9 nll 6.89            25% F1 19 nll 3.49
+transfer uncompressed                                -            19% F1 14 nll 6.25            20% F1 16 nll 3.91
+32x w=0                             34% F1 31 nll 2.99            15% F1 13 nll 5.79            18% F1 12 nll 3.94
+32x w=0.25                          31% F1 30 nll 2.95            15% F1 15 nll 6.10            19% F1 13 nll 4.00
+32x w=1                             35% F1 31 nll 2.61            14% F1 13 nll 6.02            19% F1 14 nll 4.08
+16x oracle own PCA                                   -            32% F1 21 nll 5.01            59% F1 59 nll 1.71
+16x w=0                             31% F1 26 nll 3.23            16% F1 14 nll 5.64            18% F1 12 nll 3.95
+16x w=0.25                          31% F1 28 nll 3.18            16% F1 14 nll 5.89            19% F1 14 nll 4.03
+16x w=1                             35% F1 31 nll 2.81            16% F1 14 nll 5.88            18% F1 14 nll 4.03
+  share of gap to uncompressed transfer closed, Qwen3-1.7B (ans_nll): 32x w=0.25: +67%, 32x w=1: +49%, 16x w=0.25: +40%, 16x w=1: +39%
+  share of gap to uncompressed transfer closed, Qwen3-4B (ans_nll): 32x w=0.25: -185%, 32x w=1: -433%, 16x w=0.25: -190%, 16x w=1: -206%
+
+== CNN/DailyMail summary NLL per token
+config                                      Qwen3-0.6B                    Qwen3-1.7B                      Qwen3-4B
+exact                                        nll 2.334                     nll 2.398                     nll 2.440
+no prefix                                            -                     nll 4.040                     nll 3.939
+transfer uncompressed                                -                     nll 2.880                     nll 3.354
+32x w=0                                      nll 2.422                     nll 3.774                     nll 3.911
+32x w=0.25                                   nll 2.435                     nll 3.670                     nll 3.829
+32x w=1                                      nll 2.460                     nll 3.628                     nll 3.750
+16x oracle own PCA                                   -                     nll 2.410                     nll 2.382
+16x w=0                                      nll 2.368                     nll 3.533                     nll 3.880
+16x w=0.25                                   nll 2.375                     nll 3.346                     nll 3.732
+16x w=1                                      nll 2.387                     nll 3.278                     nll 3.590
+  share of gap to uncompressed transfer closed, Qwen3-1.7B (ans_nll): 32x w=0.25: +12%, 32x w=1: +16%, 16x w=0.25: +29%, 16x w=1: +39%
+  share of gap to uncompressed transfer closed, Qwen3-4B (ans_nll): 32x w=0.25: +15%, 32x w=1: +29%, 16x w=0.25: +28%, 16x w=1: +55%

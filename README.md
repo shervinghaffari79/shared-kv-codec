@@ -66,9 +66,12 @@ HotpotQA (distractor setting, 10 real passages): informative only where the rece
 passages. Qwen 1.7B → 0.6B at 16×: answer found 15% → 21%, F1 16 → 19, answer NLL 4.40 → 3.87 with
 the shared basis. Qwen3-1.7B and the Llama reader do not separate the methods (see Limits).
 
-### 4. Three models reading one cache (partial: perplexity stage)
+### 4. Three models reading one cache
 
-Qwen3-0.6B reads; Qwen3-1.7B and Qwen3-4B decode the same stored cache (bf16, L4). WikiText-2 perplexity:
+Qwen3-0.6B reads; Qwen3-1.7B and Qwen3-4B decode the same stored cache (bf16, L4).
+Full tables: `results/tables/05_three_models_one_cache.txt`.
+
+WikiText-2 perplexity:
 
 | Setting | 0.6B (reader) | 1.7B | 4B |
 |---|---|---|---|
@@ -79,9 +82,21 @@ Qwen3-0.6B reads; Qwen3-1.7B and Qwen3-4B decode the same stored cache (bf16, L4
 | 16×, shared w = 0.25 | **19.61** | 19.97 | 18.88 |
 | 16×, shared w = 1 | 19.69 | **19.50** | **18.16** |
 
-At 16× with w = 1 the shared basis closes 57% (1.7B) and 69% (4B) of each receiver's gap to
-uncompressed transfer, with no meaningful cost to the reader. HotpotQA and CNN/DailyMail for this
-setting are still running (`results/tables/05_three_models_one_cache_PARTIAL.txt`).
+CNN/DailyMail summary NLL per token:
+
+| Setting | 0.6B (reader) | 1.7B | 4B |
+|---|---|---|---|
+| Own exact cache | 2.334 | 2.398 | 2.440 |
+| No article | — | 4.040 | 3.939 |
+| Uncompressed transfer | — | 2.880 | 3.354 |
+| 16×, reader's own basis | 2.368 | 3.533 | 3.880 |
+| 16×, shared w = 0.25 | 2.375 | 3.346 | 3.732 |
+| 16×, shared w = 1 | 2.387 | **3.278** | **3.590** |
+
+At 16× with w = 1 the shared basis closes 57% / 69% (WikiText-2) and 39% / 55% (CNN/DailyMail) of
+the 1.7B / 4B receivers' gap to uncompressed transfer; the reader's cost is at most +0.07 perplexity
+and +0.02 NLL (w = 0.25: +0.01 / +0.007). On HotpotQA the 0.6B → 4B transfer itself fails
+(uncompressed transfer scores below no passages), so that cell cannot separate the methods.
 
 ### Pending (scripts in `scripts/`)
 - **Mapper comparison** (`experiments/05_mapper_comparison.py`): the receiver also gets the strongest
