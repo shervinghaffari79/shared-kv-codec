@@ -246,7 +246,7 @@ Llama-3.2-3B → 1B (large to small, fp16). Exact cache: 9.34 ppl, 1.772 NLL. Ma
 | Receiver budget ρ | 0 | 0.1 | 0.2 | 0.3 | 0.5 |
 |---|---|---|---|---|---|
 | WikiText-2 ppl: no transfer | 17.46 | 12.40 | 11.36 | 10.78 | 10.18 |
-| full-width top-8 map, best token rule | 10.60 | 10.46 | 10.22 | 10.00 | 9.94 |
+| full-width top-8 map, best token rule | 10.60 | 10.44 | 10.22 | 10.00 | 9.94 |
 | full-width top-8 map, layer prefix | 10.60 | 9.78 | 9.77 | 9.73 | 9.65 |
 | 16× shared cache (w=1), rank disagreement | 11.00 | 10.85 | 10.77 | 10.57 | 10.13 |
 | 16× shared cache (w=1), layer prefix | 11.00 | 10.03 | 10.02 | 9.96 | 9.82 |
