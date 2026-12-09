@@ -31,3 +31,36 @@
   compressed 16x, w=0.25, top-8 decoder            2.928
   compressed 16x, w=1, top-8 decoder               2.853
 
+== Qwen3-1.7B -> Qwen3-0.6B   (results/raw/fw_qwen_rev.json + results/raw/m_qwen_rev.json)
+   tuned ridge (per target layer and tensor): 0.0001: 2, 0.0003: 2, 0.001: 3, 0.003: 4, 0.01: 4, 0.03: 24, 0.1: 17
+
+-- WikiText-2 perplexity (lower is better)
+  exact (receiver's own cache)                     19.223
+  no prefix                                        40.957
+  uncompressed: 3-neighbour (mapper run)           22.159
+  uncompressed: 3-neighbour (refit, check)         22.159
+  uncompressed: per-head top-8                     23.581
+  uncompressed: full-width top-8, ridge 1e-3       21.435
+  uncompressed: full-width top-8, ridge tuned      21.844
+  compressed 32x, w=0, top-8 decoder               25.281
+  compressed 32x, w=0.25, top-8 decoder            24.964
+  compressed 32x, w=1, top-8 decoder               24.285
+  compressed 16x, w=0, top-8 decoder               22.602
+  compressed 16x, w=0.25, top-8 decoder            22.381
+  compressed 16x, w=1, top-8 decoder               21.987
+
+-- CNN/DM summary NLL (lower is better)
+  exact (receiver's own cache)                     2.334
+  no prefix                                        4.261
+  uncompressed: 3-neighbour (mapper run)           2.631
+  uncompressed: 3-neighbour (refit, check)         2.631
+  uncompressed: per-head top-8                     2.797
+  uncompressed: full-width top-8, ridge 1e-3       2.567
+  uncompressed: full-width top-8, ridge tuned      2.566
+  compressed 32x, w=0, top-8 decoder               3.021
+  compressed 32x, w=0.25, top-8 decoder            3.022
+  compressed 32x, w=1, top-8 decoder               2.910
+  compressed 16x, w=0, top-8 decoder               2.652
+  compressed 16x, w=0.25, top-8 decoder            2.654
+  compressed 16x, w=1, top-8 decoder               2.622
+

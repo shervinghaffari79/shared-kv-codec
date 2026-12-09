@@ -155,12 +155,15 @@ held-out calibration sequences (by reconstruction error) and refitted on all 48.
 |---|---|---|---|---|---|
 | Qwen 0.6B → 1.7B, WikiText-2 ppl | 18.27 | 19.13 | **17.56** | 18.00 | 18.11 |
 | Qwen 0.6B → 1.7B, CNN/DM NLL | 2.874 | 3.161 | **2.712** | 2.809 | 2.853 |
+| Qwen 1.7B → 0.6B, WikiText-2 ppl | 22.16 | 23.58 | **21.44** | 21.84 | 21.99 |
+| Qwen 1.7B → 0.6B, CNN/DM NLL | 2.631 | 2.797 | 2.567 | **2.566** | 2.622 |
 
-- The full-width top-8 map beats every compressed configuration, so "compressed codes beat
-  uncompressed transfer" does not hold against the strongest uncompressed baseline (Qwen 0.6B → 1.7B).
-- Tuning the ridge for reconstruction error picks stronger regularisation and is worse downstream
-  than the fixed small ridge: reconstruction error is not the right selection criterion for transfer.
-- Running: Qwen 1.7B → 0.6B, Llama 1B ↔ 3B.
+- The full-width top-8 map beats every compressed configuration in both Qwen directions, so
+  "compressed codes beat uncompressed transfer" does not hold against the strongest uncompressed baseline.
+- Tuning the ridge for reconstruction error picks stronger regularisation and is no better downstream
+  than the fixed small ridge (worse on perplexity, equal or worse on CNN/DM): reconstruction error is
+  not the right selection criterion for transfer.
+- Running: Llama 1B ↔ 3B.
 
 ## Repository layout
 
