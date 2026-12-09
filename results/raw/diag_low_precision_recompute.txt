@@ -1,0 +1,7 @@
+torch.bfloat16  explicit mask   vs default prefill: max-abs rel 3.68e-01, Frobenius rel (worst layer) 5.12e-02
+torch.bfloat16  full recompute  vs default prefill: max-abs rel 2.45e-01, Frobenius rel (worst layer) 4.14e-02
+torch.float16   explicit mask   vs default prefill: max-abs rel 6.48e-02, Frobenius rel (worst layer) 8.07e-03
+torch.float16   full recompute  vs default prefill: max-abs rel 1.05e-01, Frobenius rel (worst layer) 1.22e-02
+torch.float32   explicit mask   vs default prefill: max-abs rel 0.00e+00, Frobenius rel (worst layer) 0.00e+00
+torch.float32   full recompute  vs default prefill: max-abs rel 0.00e+00, Frobenius rel (worst layer) 0.00e+00
+DIAG DONE

@@ -352,9 +352,51 @@ torch.cuda.empty_cache()
 # ================================================================ selective recompute
 assert len(TGTS) == 1
 TB = TGTS[0]; LB = M[TB]["L"]; HDB = M[TB]["HD"]
-SEL = {int(l): v for l, v in json.loads(E_("KV_SEL")).items()}
+KSEL = int(E_("KV_KSEL", "8"))
+
+def select_layers():
+    """Top-KSEL source layers per target layer by single-layer fit, summed over heads (as experiments/05)."""
+    dA, dB, NHB = A["DH"], M[TB]["DH"], M[TB]["NH"]
+    assert A["NH"] == NHB, "per-head selection needs equal KV-head counts"
+    def headcat(kv, n, kind, h):
+        d = M[n]["DH"]
+        return torch.cat([kv[(kind, l)][SINK:, h * d:(h + 1) * d] for l in range(M[n]["L"])], 1)
+    score_ = torch.zeros(LA, LB, device=dev)
+    for kind in "kv":
+        PH = {}
+        for c in range(NCAL):
+            ids = ids_train[c * P:(c + 1) * P]
+            kvA, _ = prefill(SRC, ids); kvB, _ = prefill(TB, ids)
+            for h in range(NHB):
+                X = headcat(kvA, SRC, kind, h); Y = headcat(kvB, TB, kind, h)
+                if h not in PH:
+                    PH[h] = dict(n=0, shx=X.mean(0), shy=Y.mean(0), sx=torch.zeros(X.shape[1], device=dev),
+                                 sy=torch.zeros(Y.shape[1], device=dev), xx=torch.zeros(X.shape[1], X.shape[1], device=dev),
+                                 xy=torch.zeros(X.shape[1], Y.shape[1], device=dev), yy=torch.zeros(Y.shape[1], device=dev))
+                st = PH[h]; X = X - st["shx"]; Y = Y - st["shy"]
+                st["n"] += X.shape[0]; st["sx"] += X.sum(0); st["sy"] += Y.sum(0)
+                st["xx"] += X.T @ X; st["xy"] += X.T @ Y; st["yy"] += (Y * Y).sum(0)
+            del kvA, kvB
+        for h in list(PH):
+            st = PH.pop(h); n_ = st["n"]; mx = st["sx"] / n_; my = st["sy"] / n_
+            Cxx = st["xx"] / n_ - torch.outer(mx, mx); Cxy = st["xy"] / n_ - torch.outer(mx, my)
+            vy = (st["yy"] / n_ - my * my).double()
+            for j in range(LA):
+                bj = slice(j * dA, (j + 1) * dA)
+                Cj = Cxx[bj, bj].double(); Cj = Cj + 1e-3 * Cj.trace() / dA * torch.eye(dA, device=dev, dtype=Cj.dtype)
+                Cb = Cxy[bj].double(); S_ = torch.linalg.solve(Cj, Cb)
+                score_[j] += ((Cb * S_).sum(0).view(LB, dB).sum(1) / vy.view(LB, dB).sum(1)).float() / (2 * NHB)
+            del st, Cxx, Cxy
+        torch.cuda.empty_cache()
+    return {l: sorted(score_[:, l].topk(KSEL).indices.tolist()) for l in range(LB)}
+
+if E_("KV_SEL"):
+    SEL = {int(l): v for l, v in json.loads(E_("KV_SEL")).items()}
+    KSEL = len(SEL[0])
+else:
+    SEL = select_layers()
+    log("selected source layers:", {l: SEL[l] for l in range(0, LB, max(1, LB // 6))})
 assert sorted(SEL) == list(range(LB))
-KSEL = len(SEL[0])
 RA = 16
 CW = [w for w in WS if w in (0.0, 1.0)]       # compressed bases: own basis (w=0) and shared (w=1)
 RANK = 128                                    # rank-disagreement probe rank, as in RaReCache
@@ -556,25 +598,42 @@ def own_prefill_tail(pre, rho):
     return [cache_kv(out.past_key_values, l) for l in range(LB)]
 
 # ---- sanity: recomputing every position from a transferred cache must give B's exact cache
+# In low precision two mathematically equal prefills differ (different attention kernels, rounding
+# compounding over layers), so the tolerance is set from that noise floor: B's exact prefill run again
+# with an explicit additive causal mask.
+def kv_err(a, b):
+    """worst layer: (max-abs relative, Frobenius relative) over K and V"""
+    mx = fr = 0.0
+    for l in range(LB):
+        for i in (0, 1):
+            x, y = a[l][i].float(), b[l][i].float()
+            mx = max(mx, ((x - y).abs().max() / y.abs().max()).item()); fr = max(fr, ((x - y).norm() / y.norm()).item())
+    return mx, fr
+
 ids = ids_test[:P]
 kvA, _ = prefill(SRC, ids); _, exB = prefill(TB, ids)
+ex_l = [cache_kv(exB, l) for l in range(LB)]
+with torch.no_grad():
+    cm = torch.full((P, P), torch.finfo(DT).min, device=dev, dtype=DT).triu(1)[None, None]
+    alt = M[TB]["model"].model(ids[None].to(dev), use_cache=True, attention_mask=cm).past_key_values
+noise = kv_err([cache_kv(alt, l) for l in range(LB)], ex_l)
+del alt, cm
 lay0 = build(TB, exB, fw_decode(kvA))
 lay = recompute(lay0, ids, list(range(SINK, P)))
-dk = max(((lay[l][0].float() - cache_kv(exB, l)[0].float()).abs().max() / cache_kv(exB, l)[0].float().abs().max()).item()
-         for l in range(LB))
-dv = max(((lay[l][1].float() - cache_kv(exB, l)[1].float()).abs().max() / cache_kv(exB, l)[1].float().abs().max()).item()
-         for l in range(LB))
-log(f"sanity: full recompute from transferred cache vs exact, max relative error K {dk:.2e} V {dv:.2e}")
-assert max(dk, dv) < (2e-3 if DT == torch.float32 else 5e-2), (dk, dv)
+full = kv_err(lay, ex_l)
+log(f"sanity: noise floor (exact prefill with explicit mask vs default): max-abs {noise[0]:.2e}, Frobenius {noise[1]:.2e}")
+log(f"sanity: full recompute from transferred cache vs exact:            max-abs {full[0]:.2e}, Frobenius {full[1]:.2e}")
+TOL = {torch.float32: 2e-3, torch.float16: 5e-2, torch.bfloat16: 1e-1}[DT]
+assert full[1] < max(TOL, 3 * noise[1]) and full[0] < max(TOL, 3 * noise[0]), (full, noise)
 lay = recompute(lay0, ids, list(range(P - 100, P)))                    # suffix via mask == plain continuation
 c2 = mkcache([(k[:, :, :P - 100], v[:, :, :P - 100]) for k, v in lay0])
 M[TB]["model"].model(ids[P - 100:][None].to(dev), past_key_values=c2, use_cache=True,
                      position_ids=torch.arange(P - 100, P, device=dev)[None])
-ds = max(((lay[l][0].float() - cache_kv(c2, l)[0].float()).abs().max() / cache_kv(c2, l)[0].float().abs().max()).item()
-         for l in range(LB))
-log(f"sanity: masked suffix recompute vs plain continuation, max relative error K {ds:.2e}")
-assert ds < (2e-3 if DT == torch.float32 else 5e-2), ds
-del kvA, exB, lay0, lay, c2; torch.cuda.empty_cache(); trim()
+suf = kv_err(lay, [cache_kv(c2, l) for l in range(LB)])
+log(f"sanity: masked suffix recompute vs plain continuation:            max-abs {suf[0]:.2e}, Frobenius {suf[1]:.2e}")
+assert suf[1] < max(TOL, 3 * noise[1]) and suf[0] < max(TOL, 3 * noise[0]), (suf, noise)
+SANITY = dict(noise=noise, full_recompute=full, suffix=suf)
+del kvA, exB, ex_l, lay0, lay, c2; torch.cuda.empty_cache(); trim()
 
 # ---- evaluation
 SUBS = {FWNAME: FW}
@@ -636,6 +695,7 @@ def save(stage):
                                             full_width_map=2 * LB * KSEL * HDA * HDB,
                                             code_decoder=2 * LB * KSEL * RMAX * HDB),
                         rankdis_mean_rel_position={f"{b}|{r:g}": float(np.mean(v)) for (b, r), v in SELSTATS.items()},
+                        sanity=SANITY,
                         ncal=NCAL, neval=NEVAL, ntask=NTASK,
                         models={short(n): {k: v for k, v in M[n].items() if k != "model"} for n in names},
                         seconds=time.time() - t0)
