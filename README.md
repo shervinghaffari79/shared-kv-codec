@@ -18,8 +18,9 @@ Findings so far (four directions, Qwen3 0.6B ↔ 1.7B and Llama-3.2 1B ↔ 3B):
   source layers, section 6). At 16× the compressed cache costs about 0.4–0.7 perplexity against it,
   and 0.05–0.5 summary NLL; the cost is largest when the receiver is much larger (Llama 1B → 3B).
 - What remains: one 16× cache that the source reads almost losslessly and other models read in
-  closed form, at a quality loss against uncompressed transfer. A selective-recompute comparison
-  (receiver compute budget vs quality) is running.
+  closed form. With selective recompute (section 7, Qwen 0.6B → 1.7B so far), the quality gap to the
+  uncompressed map closes by ρ ≈ 0.3–0.5, and the compressed cache's decoder is about 4× cheaper than
+  the full-width map, so the receiver spends less compute for the same quality.
 
 > Status: research in progress. Results below are from small models (0.6B–3B) on a free/paid Colab
 > T4. See [Limits](#limits) before citing anything.
@@ -180,6 +181,44 @@ held-out calibration sequences (by reconstruction error) and refitted on all 48.
 - Llama 1B → 3B: the full-width map recovers 65% of the prefix's value on CNN/DM (3-neighbour: 38%),
   and the 16× compressed cache falls well behind it (+0.49 NLL): when the receiver is much larger,
   compression costs a lot.
+
+### 7. Selective recompute: receiver compute vs quality, `results/tables/08_selective_recompute.txt`
+
+The receiver starts from a transferred cache and recomputes a fraction ρ of the prefix positions
+through all its layers, attending to the transferred cache elsewhere (CacheBlend-style). Positions are
+chosen by RaReCache's rank disagreement (2610.11358, r = 128), at random, or as the suffix; or the
+receiver computes its first ρL layers exactly (DroidSpeak adapted, as in RaReCache). "No transfer"
+prefills only the first 4 and the last ρ of the positions. Checks: recomputing every position
+reproduces the exact cache (max relative error 2.5e-5), and masked suffix recompute equals a plain
+forward pass (3e-6).
+
+Qwen3-0.6B → 1.7B, best rule per row (rank disagreement or random, which are within noise of each
+other); lower is better:
+
+| Receiver budget ρ | 0 | 0.1 | 0.2 | 0.3 | 0.5 |
+|---|---|---|---|---|---|
+| WikiText-2 ppl: no transfer (own prefill of last ρ) | 29.84 | 21.03 | 19.46 | 19.08 | 17.49 |
+| full-width top-8 map (uncompressed) | 17.56 | 16.73 | 16.30 | 15.95 | 15.45 |
+| 16× shared cache (w=1), top-8 decoder | 18.11 | 17.03 | 16.47 | 16.07 | 15.44 |
+| 16× own basis (w=0), top-8 decoder | 18.55 | 17.44 | 16.72 | 16.29 | 15.51 |
+| CNN/DM NLL: no transfer | 4.038 | 3.847 | 3.699 | 3.567 | 3.343 |
+| full-width top-8 map | 2.712 | 2.597 | 2.561 | 2.514 | 2.466 |
+| 16× shared cache (w=1) | 2.853 | 2.710 | 2.608 | 2.535 | 2.458 |
+| 16× own basis (w=0) | 2.951 | 2.779 | 2.645 | 2.546 | 2.461 |
+
+Exact cache: 15.45 ppl, 2.401 NLL. Receiver-side map cost per token, from parameter counts: the
+full-width map is 33% of the receiver's own prefill, the 16× code decoder 8%.
+
+- Transfer plus recompute beats prefilling only the end of the prompt at every budget, by a wide
+  margin (ρ = 0.3: 16.0 vs 19.1 ppl, 2.51 vs 3.57 NLL).
+- Recompute closes the gap between the 16× cache and the uncompressed map: from 0.55 ppl / 0.14 NLL
+  at ρ = 0 to 0.1 / 0.02 at ρ = 0.3 and none at ρ = 0.5. Counting the map, the receiver spends about
+  0.38 of a prefill with the 16× cache at ρ = 0.3 against 0.63 with the full-width map, for nearly the
+  same quality. The shared basis helps over the own basis at small budgets; at ρ = 0.5 they meet.
+- Rank disagreement does not beat random selection here (random is equal or slightly better at
+  ρ ≤ 0.3). RaReCache's advantage comes from skipping shared prompt templates, which these tasks do
+  not have. The suffix and the layer prefix are clearly worse on perplexity.
+- Running: Llama 1B → 3B, then the reverse directions.
 
 ## Repository layout
 
