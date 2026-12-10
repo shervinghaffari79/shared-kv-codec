@@ -35,6 +35,11 @@ NCAL = 4 if SMOKE else int(E_("KV_NCAL", "48"))
 NEVAL = 2 if SMOKE else int(E_("KV_NEVAL", "24"))
 NTASK = 6 if SMOKE else int(E_("KV_NTASK", "100"))
 WS = [0.0, 1.0] if SMOKE else [float(x) for x in E_("KV_WS", "0,0.25,1,inf").split(",")]
+ATTENTION_ABLATION = E_("KV_MODE") == "attention_ablation"
+if ATTENTION_ABLATION:
+    from attention_ablation import AttentionMetrics, run_ablation
+
+    WS = [1.0, 2.0]  # internal basis IDs: unweighted and attention-weighted
 RATIOS_PPL = [32, 16] if SMOKE else [64, 32, 16, 8]       # compression vs the source's fp16 cache
 RATIOS_TASK = [32, 16]
 TASK_WS = [0.0, 1.0] if SMOKE else [0.0, 0.25, 1.0]   # weights evaluated on the real-data tasks
@@ -113,6 +118,7 @@ ids_train = tok(wt_train, return_tensors="pt").input_ids[0]
 ids_test = tok(wt_test, return_tensors="pt").input_ids[0]
 
 # ---------------------------------------------------------------- calibration statistics
+metrics = AttentionMetrics(M) if ATTENTION_ABLATION else None
 f64 = dict(dtype=torch.float64)
 stats = {}
 for kind in "kv":
@@ -125,7 +131,11 @@ for kind in "kv":
 shift = {}
 for c in range(NCAL):
     ids = ids_train[c * P:(c + 1) * P]
-    kv = {n: prefill(n, ids)[0] for n in names}
+    if metrics is None:
+        kv = {n: prefill(n, ids)[0] for n in names}
+    else:
+        with metrics.capture():
+            kv = {n: prefill(n, ids)[0] for n in names}
     for kind in "kv":
         for s in range(LA):
             st = stats[(kind, s)]
@@ -162,6 +172,8 @@ def quantize(Z, sigma, bits):
         out[:, m] = (idx + 0.5) * step
     return out
 
+if metrics is not None:
+    metrics.finish()
 BUDGET = {ra: 16 * HDA // ra for ra in sorted(set(RATIOS_PPL + RATIOS_TASK))}
 codec, fit_r2 = {}, {}
 for kind in "kv":
@@ -177,6 +189,10 @@ for kind in "kv":
         muXf = (muX.to(dev) + shift[(kind, s)].double()).float()
         ent = dict(muX=muXf, muA=muXf[idxA], tg={}, codecs={})
         CxB, wbn = {}, {}
+        weighted_blocks, target_metrics = [], {}
+        if metrics is not None:
+            ga, na = metrics.factor(kind, SRC, s, Cxx[idxA, idxA])
+            weighted_blocks.append(CxA @ ga / na.sqrt())
         for (n, l), b in st["B"].items():
             muB = b["s"] / n_
             CxB[(n, l)] = (b["XB"] / n_ - torch.outer(muX, muB)).to(dev)
@@ -191,8 +207,17 @@ for kind in "kv":
                                      allocB={ra: torch.tensor(allocate(eBt.double().cpu().numpy(), bb), device=dev)
                                              for ra, bb in budB.items()})
             wbn[(n, l)] = Cbb.trace()
+            if metrics is not None:
+                gb, nb = metrics.factor(kind, n, l, Cbb)
+                weighted_blocks.append(CxB[(n, l)] @ gb / nb.sqrt())
+                target_metrics[(n, l)] = gb, nb
         for w in WS:
-            if w == 0 or not CxB:
+            if ATTENTION_ABLATION and w == 2.0:
+                W = solve(torch.cat(weighted_blocks, 1))
+                covY = W.T @ Cxx @ W
+                _, V = torch.linalg.eigh((0.5 * (covY + covY.T)).float())
+                E = W @ V[:, -RMAX:].flip(1).double()
+            elif w == 0 or not CxB:
                 eA, VA = torch.linalg.eigh(Cxx[idxA, idxA].float())
                 E = torch.zeros(DX, RMAX, device=dev, dtype=torch.float64); E[idxA] = VA[:, -RMAX:].flip(1).double()
             else:
@@ -212,11 +237,18 @@ for kind in "kv":
             wb = sum(((DB[k] ** 2).sum(1) / wbn[k] for k in DB), torch.zeros_like(wa))
             if w == 0 or not CxB: ow = wa
             elif math.isinf(w): ow = wb
-            else: ow = wa + w * wb
+            else: ow = wa + (1.0 if ATTENTION_ABLATION else w) * wb
             varw = (sig ** 2 * ow).cpu().numpy()
             ent["codecs"][w] = dict(E=E.float().cpu(), DA=DA.float(), DB={k: v.float() for k, v in DB.items()},
                                     sig=sig.float(), alloc={ra: torch.tensor(allocate(varw, bb), device=dev)
                                                             for ra, bb in BUDGET.items()})
+            if metrics is not None:
+                attention = (DA @ ga).square().sum(1) / na
+                for target, (gb, nb) in target_metrics.items():
+                    attention += (DB[target] @ gb).square().sum(1) / nb
+                ent["codecs"][w]["attention_bits"] = torch.tensor(
+                    allocate((sig.square() * attention).cpu().numpy(), BUDGET[16]), device=dev
+                )
         codec[(kind, s)] = ent
         del st, Cxx, CxA, Lc, CxB
     log("fitted", kind)
@@ -398,7 +430,7 @@ else:
     log("selected source layers:", {l: SEL[l] for l in range(0, LB, max(1, LB // 6))})
 assert sorted(SEL) == list(range(LB))
 RA = 16
-CW = [w for w in WS if w in (0.0, 1.0)]       # compressed bases: own basis (w=0) and shared (w=1)
+CW = WS if ATTENTION_ABLATION else [w for w in WS if w in (0.0, 1.0)]
 RANK = 128                                    # rank-disagreement probe rank, as in RaReCache
 RHOS = [0.2] if SMOKE else [0.1, 0.2, 0.3, 0.5]
 RIDGE_FW = 1e-3
@@ -447,7 +479,7 @@ def subspace(Sig):
 trim()
 # ---- (1) full-width top-k map with fixed ridge (all calibration sequences)
 FW = {}
-if not LOWRANK:
+if not LOWRANK and not ATTENTION_ABLATION:
     USED = sorted({j for S in SEL.values() for j in S})
     PAIRS = sorted({(min(i, j), max(i, j)) for S in SEL.values() for i in S for j in S})
     CROSS = sorted({(j, l) for l, S in SEL.items() for j in S})
@@ -530,7 +562,7 @@ for kind in "kv":
             Czb = (a["zb"][l] / n_ - torch.outer(mz[idx], mb)).double()
             Cs = Czz[idx][:, idx]
             D = torch.linalg.solve(Cs + 1e-6 * Cs.trace() / len(idx) * torch.eye(len(idx), device=dev, dtype=Cs.dtype), Czb)
-            Vr = subspace(D.T @ Cs @ D)
+            Vr = None if ATTENTION_ABLATION else subspace(D.T @ Cs @ D)
             bias = (mb + shB[l]).double() - mz[idx].double() @ D
             DM[(kind, l, w)] = dict(D=D.float().cpu(), b=bias.float(), Vr=Vr, mu=(mb + shB[l]).float())
             if LOWRANK:   # decoder from the leading REQ coefficients of each selected slot
@@ -622,6 +654,10 @@ def own_prefill_tail(pre, rho):
     return [cache_kv(out.past_key_values, l) for l in range(LB)]
 
 # ---- sanity: recomputing every position from a transferred cache must give B's exact cache
+if ATTENTION_ABLATION:
+    run_ablation(globals())
+    raise SystemExit(0)
+
 if E_("KV_MODE") == "bitpacked":
     from bitpacked_benchmark import run_benchmark
 

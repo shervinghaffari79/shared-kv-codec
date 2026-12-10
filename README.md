@@ -455,6 +455,53 @@ KV_MODE=bitpacked KV_DTYPE=bf16 KV_WS=1 KV_SMOKE=0 \
 
 Copy both JSON outputs to `results/raw/` and run `python analysis/plot_bitpacked_benchmark.py`.
 
+### 13. Attention-weighted shared-cache ablation
+
+[Table 14 and plots](results/tables/14_attention_ablation.md) compare a 2 × 2 factorial
+at rank 256 and exactly 16× packed payload: attention weighting in the reduced-rank
+basis fit, in bit allocation, in both, or in neither. Calibration uses 48 training
+prefixes and both models' metrics. The key metric is a block-diagonal second moment
+of normalized queries rotated into the key frame at relative offsets 0, 16, 64, 256
+and 512. The value metric is the grouped attention output-projection Gram matrix
+with cross-KV-head terms omitted. Each metric uses trace normalization and 10% identity
+shrinkage. These are sensitivity proxies for weighting errors across channels and readers.
+
+Basis weighting fits the normalized, metric-transformed targets with the same reduced-rank
+ridge procedure as the unweighted fit. Allocation weighting scores each coefficient by its
+variance times the squared norm of its local per-reader decoder rows under the same metrics;
+the unweighted arm uses their Euclidean norms. Both use the same scalar quantizer and slot
+budget. The source reads with its local least-squares decoder. The receiver uses the same
+top-eight source-layer selections from experiment 07, with ridge coefficients fitted for
+each basis before quantization and shared between its two allocation arms. This keeps the
+allocation contrast free of decoder refitting.
+
+Every arm scores both readers on 24 WikiText-2 sequences and 100 CNN/DailyMail summaries
+after an actual in-memory pack/unpack round trip. Exact caches supply the first four positions
+in every arm. There is no selective recompute or disk-timing component in this ablation.
+Each per-prefix payload is checked against the same raw bf16 byte budget. Table 14 reports
+pointwise paired intervals, including factorial main effects and the interaction.
+
+Basis weighting alone has mixed effects. On CNN/DailyMail it reduces the 0.6B
+source's NLL by 0.0152 nats/token but increases the 4B receiver's by 0.0290.
+In 4B → 1.7B it reduces the receiver's NLL by 0.0147. Neither receiver shows a clear
+WikiText-2 improvement. Bit weighting alone changes every reader-task score by less
+than 0.003 nats/token in magnitude. These results support keeping the unweighted
+codec as the default for these two directions.
+
+To reproduce the forward run on a bf16 Colab L4 from the repository root:
+
+```sh
+KV_MODE=attention_ablation KV_DTYPE=bf16 KV_SMOKE=0 \
+  KV_SRC=Qwen/Qwen3-0.6B KV_TGTS=Qwen/Qwen3-4B \
+  KV_SEL="$(jq -c '._meta.sel' results/raw/rc_qwen_0.6b_4b.json)" \
+  KV_OUT=/content/attention_qwen_0.6b_4b_l4.json \
+  python experiments/07_selective_recompute.py
+```
+
+For the reverse run use `Qwen/Qwen3-4B`, `Qwen/Qwen3-1.7B`,
+`rc_qwen_4b_1.7b.json`, and `attention_qwen_4b_1.7b_l4.json`. Copy both outputs
+to `results/raw/` and run `python analysis/plot_attention_ablation.py`.
+
 ## Repository layout
 
 | Path | Contents |
