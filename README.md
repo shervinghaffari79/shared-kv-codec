@@ -392,6 +392,28 @@ with the models' actual shapes and measures receiver-side operations in eager Py
 At 30% recompute, the 16× path takes 45–59% of a receiver prefill for 0.6B → 4B and 51–95%
 for 4B → 1.7B. The full-width path takes 52–64% and 65–101%, respectively.
 
+#### Quality versus measured latency at batch 1
+
+![Quality versus receiver latency for Qwen3-0.6B to 4B](results/figures/qwen3_0.6b_to_4b_quality_latency.png)
+
+![Quality versus receiver latency for Qwen3-4B to 1.7B](results/figures/qwen3_4b_to_1.7b_quality_latency.png)
+
+Quality points come from [Table 11](results/tables/11_larger_models_recompute.txt) (24 WikiText-2
+sequences and 100 CNN/DailyMail summaries). Timing uses a 1,024-token prefix, synthetic cache
+tensors with real model shapes, and medians of six measurements per stage. The plotted latency sums
+the medians for mapping or decoding, RoPE/cache assembly, and, at nonzero recompute fractions,
+rank-disagreement selection and recompute. Selection is charged to both paths in these plots,
+since both quality curves use that rule. Table 12 excludes selection from the full-width path.
+Points are connected in recompute-budget order, with 20% omitted because it was not timed.
+These receiver-only estimates exclude source prefill and encoding, bit packing, storage and I/O.
+
+At 50% recompute, 0.6B → 4B uses 149 ms with the 16× shared cache versus 202 ms for
+exact prefill. Its perplexity/summary NLL are 12.782/2.516 versus 12.430/2.440 for exact.
+For 4B → 1.7B, the same cache setting takes 82 ms versus 78 ms for exact prefill and
+trails exact on both quality metrics.
+
+Regenerate with `python analysis/plot_qwen3_quality_latency.py` (requires Matplotlib).
+
 ## Repository layout
 
 | Path | Contents |
