@@ -181,7 +181,11 @@ In Llama the two paths take similar time and the full-width map gives better qua
 
 ### 4.7 Larger models
 
-*Pending: Qwen3-0.6B → 4B and Qwen3-4B → 1.7B (bf16, L4), selective recompute and timing.*
+The larger-model runs use bf16 on an NVIDIA L4. [Table 11](../results/tables/11_larger_models_recompute.txt)
+reports WikiText-2 perplexity and CNN/DailyMail summary NLL for both directions.
+[Table 12](../results/tables/12_larger_models_timing.txt) reports receiver-side timing for both
+directions at batch sizes 1, 2, 4, and 8. It uses synthetic caches with the models' actual shapes
+and the same timing protocol as the batched T4 evaluation.
 
 ## 5. What holds and what does not
 

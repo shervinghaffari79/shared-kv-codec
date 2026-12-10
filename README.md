@@ -377,7 +377,20 @@ Exact cache: 12.43 ppl, 2.440 NLL.
   better on CNN/DM at ρ = 0.5). Counting the map, the 16× cache at ρ = 0.3 (about 0.34 of a prefill)
   beats the full-width map at ρ = 0.2 (about 0.37): 13.48 / 2.618 against 14.13 / 2.676.
 - Rank disagreement beats random on CNN/DM here (ρ ≥ 0.2), random wins on perplexity.
-- Running: Qwen3-4B → 1.7B and L4 timing.
+
+For Qwen3-4B → 1.7B (bf16, L4), the 16× shared cache at ρ = 0.3 scores 16.076 perplexity
+and 2.633 summary NLL. The full-width map with the same rank-disagreement rule scores 15.870
+and 2.587. At ρ = 0.5, the shared cache scores 15.530 and 2.489, compared with 15.418 and 2.506
+for the full-width map. The exact receiver cache scores 15.492 and 2.398.
+See [Table 11](results/tables/11_larger_models_recompute.txt) for all budgets and rules.
+
+### 11. Larger-model receiver timing (bf16, L4)
+
+[Table 12](results/tables/12_larger_models_timing.txt) records CUDA-event timing for both Qwen3
+directions at 1,024 prefix tokens and batch sizes 1, 2, 4, and 8. It uses synthetic cache tensors
+with the models' actual shapes and measures receiver-side operations in eager PyTorch.
+At 30% recompute, the 16× path takes 45–59% of a receiver prefill for 0.6B → 4B and 51–95%
+for 4B → 1.7B. The full-width path takes 52–64% and 65–101%, respectively.
 
 ## Repository layout
 
