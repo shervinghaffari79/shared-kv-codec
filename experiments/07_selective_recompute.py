@@ -622,6 +622,12 @@ def own_prefill_tail(pre, rho):
     return [cache_kv(out.past_key_values, l) for l in range(LB)]
 
 # ---- sanity: recomputing every position from a transferred cache must give B's exact cache
+if E_("KV_MODE") == "bitpacked":
+    from bitpacked_benchmark import run_benchmark
+
+    run_benchmark(globals())
+    raise SystemExit(0)
+
 # In low precision two mathematically equal prefills differ (different attention kernels, rounding
 # compounding over layers), so the tolerance is set from that noise floor: B's exact prefill run again
 # with an explicit additive causal mask.

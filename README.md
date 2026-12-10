@@ -414,6 +414,47 @@ trails exact on both quality metrics.
 
 Regenerate with `python analysis/plot_qwen3_quality_latency.py` (requires Matplotlib).
 
+### 12. Bit-packed end-to-end prefix preparation
+
+The [benchmark table and plots](results/tables/13_bitpacked_qwen3.md) compare the 16×
+shared cache, full-width top-8 transfer, and receiver-only exact prefill on an NVIDIA L4.
+Both models use bf16. Calibration uses the mixed-precision numerics from experiment 07.
+Each measured transfer starts with source prefill and ends with the receiver's cache ready
+for continuation. The packed path stores variable-width integer fields in actual bytes.
+The full-width path writes the source's raw bf16 keys and values. Both write a cache file,
+flush it with `fsync`, immediately read it back from the Colab runtime's local filesystem,
+restore it to the GPU, and build the receiver cache. The first four tokens come from a separate
+receiver prefill. Nonzero recompute budgets use the same rank-disagreement rule on both paths.
+
+The exact baseline runs the receiver's full prefill directly. Latency is elapsed wall time
+with CUDA synchronization, including Python staging and the host/GPU transfers. It excludes
+model loading, calibration, tokenization and continuation scoring. The file read is page-cache
+warm. This benchmark covers one source write and one receiver read per sample, with no network
+storage, model swapping, generated-token timing or concurrent serving. The payload size excludes
+resident fit matrices, the fixed slot layout and metadata that an external file format would carry.
+The 16× ratio is relative to source bf16 cache payload bytes after the four sink positions.
+
+At 50% recompute on WikiText-2, the packed/full-width/exact median latencies are
+737/776/216 ms for 0.6B → 4B and 929/1,073/75 ms for 4B → 1.7B. The packed payload
+is exactly 16× smaller in both directions. Packing plus unpacking, host-to-device copy,
+and decoding are substantial costs in this implementation. This is a storage savings
+result and a wall-time improvement over file-backed full-width transfer in this setup.
+Exact receiver prefill is faster for a single write/read.
+
+From the repository root on Colab, run the following and repeat with the second source/target
+pair `Qwen/Qwen3-4B` and `Qwen/Qwen3-1.7B`, saving its output to
+`qwen_4b_1.7b_bitpacked_l4.json`. The script checks packed/unpacked coefficients against the
+simulated quantizer before collecting timings. The raw JSON contains per-prefix latencies and scores.
+
+```sh
+KV_MODE=bitpacked KV_DTYPE=bf16 KV_WS=1 KV_SMOKE=0 \
+  KV_SRC=Qwen/Qwen3-0.6B KV_TGTS=Qwen/Qwen3-4B \
+  KV_OUT=/content/qwen_0.6b_4b_bitpacked_l4.json \
+  python experiments/07_selective_recompute.py
+```
+
+Copy both JSON outputs to `results/raw/` and run `python analysis/plot_bitpacked_benchmark.py`.
+
 ## Repository layout
 
 | Path | Contents |
