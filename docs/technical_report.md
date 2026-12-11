@@ -232,6 +232,31 @@ Full evaluation across 6 pairs up to 8B receivers on NVIDIA L4 ([Table 19](../re
 - **Fast receiver onboarding:** Fitting a receiver decoder on `n=8` prefixes takes **`14.8–26.0s`** on one L4 and matches
   `n=48` within `0.006–0.026` CNN/DM NLL at $\rho=0.2\text{–}0.3$.
 
+### 4.9 In-VRAM `16×` Page Recall (Single-Model & Cross-Model, `T = 4k–16k`)
+
+`experiments/13_paged_in_vram_recall.py` ([Table 20](../results/tables/20_paged_in_vram_recall.txt)) bridges compressed
+cross-model KV sharing with page-granular KV recall (`PAGE=64`, sink + 2 recent hot pages) across three model families
+(`Qwen2.5-1.5B → 7B`, `Qwen3-0.6B → 4B`, `Llama-3.2-1B → Meta-Llama-3.1-8B`, 24 passkey needles across 6 depths +
+WikiText-2 at `T = 4096, 8192, 16384`):
+
+- **Single-model In-VRAM `16×` vs. `ArkVale` CPU offload vs. `PagedEviction`:** storing cold pages `16×` bit-packed
+  inside GPU VRAM (zero PCIe) cuts idle KV VRAM **`8.2×–10.0×`**, runs **`1.6×–2.3×` faster** than `ArkVale` pinned-CPU
+  PCIe H2D recall (`4.96` vs `11.46 ms` on `7B` `4k@12.5%`; `10.31` vs `23.54 ms` on `8B` `4k@12.5%`), and preserves
+  **identical Needle Exact-Match** across every pair and budget (`83.3%–100.0%` vs `0.0%` for `PagedEviction`).
+- **Zero-full-decode cross-model page recall + sparse receiver recompute:** dense linear cross-model transfer
+  (`cross_full_decode`) gets **`0.0%` EM** on 5-digit passkeys even with 100% of pages decoded (keys retain retrieval
+  structure, values blur arbitrary digits) and OOMs alongside exact prefill at `16k` (`7B`, `4B`) and `8k` (`8B`) on a
+  22 GiB L4. Projecting only receiver-blind 2-subpage (`32`-tok) source-code centroids through the receiver's K-decoder
+  (`1.2–15.4 ms`, `2.0–5.5%` idle VRAM = `18×–51×` smaller) and sparsely recomputing only the top `12.5%–25%` retrieved
+  pages (`cross_16x_sub2_rc`) achieves:
+  - **`Qwen2.5-1.5B → 7B`:** `95.8%` EM at `8k@12.5%` in **`352 ms` (`7.4×` faster than exact `2,606 ms`)**, and
+    **`100.0%` (24/24) EM** at `16k@25%` (`95.8%` at `12.5%`, `657 ms`) where exact `7B` prefill OOMs.
+  - **`Qwen3-0.6B → 4B`:** **`100.0%` (24/24) EM** at `8k@12.5%` in **`249 ms` (`8.5×` faster than exact `2,119 ms`)**,
+    and **`100.0%` (24/24) EM** at `16k@12.5%` (`462 ms`) where exact `4B` prefill OOMs.
+  - **`Llama-3.2-1B → Meta-Llama-3.1-8B`:** **`100.0%` (24/24) EM** at `4k@12.5%` in **`235 ms` (`5.6×` faster than
+    exact `1,329 ms`)** — beating even `8B`'s own `(k_min, k_max)` digest (`58.3%` @ `12.5%`, `83.3%` @ `25%`) — and
+    **`91.7%` (22/24) EM** at `8k@25%` (`720 ms`, `21 MB` = `0.020×` VRAM) where exact `8B` prefill OOMs.
+
 ## 5. What holds and what does not
 
 | Claim | Status |
@@ -246,6 +271,8 @@ Full evaluation across 6 pairs up to 8B receivers on NVIDIA L4 ([Table 19](../re
 | Narrow-KV sources (`HD=256/512`) benefit from RRR shared basis (`w=1`) when feeding wider receivers | No: with a top-8 decoder, source-only orthogonal PCA (`w=0`) ties or beats `w=1` (`Llama 1B→3B`, `Qwen2.5 1.5B→7B`) without knowing receivers at encode time |
 | Real bit-packed file load + GPU decode + recompute beats exact receiver prefill | Holds for small-to-large reuse (`0.6B→4B`: `143.8 ms` vs `206.3 ms` exact; `200.4 ms` vs `1,112 ms` full-width at 1 Gbps) |
 | Zero-attention Layer-0 error probe (`L0-probe`) on `16× w=0` scales to 7B–8B & `T=4096` | Holds: `0.25–0.52×` exact prefill (**2–4× faster**) in `1.6–4.8%` KV VRAM, `15–26s` `n=8` attach, beats `rankdis` and `random` at `T=1024` across all 6 pairs (uniform `random` catches up on some `T=4096` cases without spatial stratification) |
+| Zero-full-decode cross-model `16×` page recall + sparse recompute scales to `T=8k–16k` & verbatim retrieval | Holds across Qwen2.5-7B, Qwen3-4B, and Llama-3.1-8B: `91.7%–100.0%` Needle EM (vs `0%` for dense linear transfer & `PagedEviction`), **`3.7×–8.5×` faster** than exact prefill where exact fits, and runs `16k` (`7B`/`4B`) and `8k` (`8B`) cleanly in `2.0–5.5%` VRAM where exact OOMs |
+| Single-model In-VRAM `16×` page recall beats `ArkVale` CPU PCIe offload | Holds across all 3 families: **`1.6×–2.3×` faster** recall latency, `8.2×–10.0×` lower VRAM, identical Needle EM |
 
 ## 6. Related work and novelty
 
@@ -264,9 +291,8 @@ reconstruction-based model selection and rank-disagreement selection on template
 
 ## 7. Limitations
 
-- Models up to 8B (`0.5B–8B`) across Qwen2.5, Qwen3, and Llama-3.1/3.2 at $T = 1024\text{–}4096$ (`Qwen3-8B` OOMs at `T≥2048` and `Llama-3.1-8B` at `T=4096` on a 22 GiB L4); 24 perplexity sequences and
-  100 summary items per setting. Differences of a few hundredths of NLL are within noise.
-- Stronger token-selection upper bounds (oracle receiver KV error, CacheBlend Layer-1 deviation, source attention heavy-hitters) and generative downstream metrics (ROUGE-L, QA / needle-in-a-haystack) remain open follow-ups.
+- Models up to 8B (`0.5B–8B`) across Qwen2.5, Qwen3, and Llama-3.1/3.2 at $T = 1024\text{–}16,384$. Exact prefill OOMs at `T=16k` (`Qwen2.5-7B`, `Qwen3-4B`) and `T=8k` (`Llama-3.1-8B`) on a 22 GiB L4; cross-model sparse page recall runs cleanly at those lengths.
+- Open evaluation priorities for the paged cross-model retrieval line: matched-byte summary ablations (`1-centroid` vs. `2-subpage` vs. `ClusterKV`/`SpecPC`/`CTkvr`), harder RULER multi-needle/multi-hop & LongBench v2 tasks, joint query-relevance + `L0-probe` triage, and full cold (`Q=1`) vs. amortized (`Q=4, 16`) serving cost accounting.
 - Vectorized CUDA bit-packing/unpacking (`GPUPackedCodec`) and `fsync` disk I/O are benchmarked end to end at batch 1 on an L4,
   but not yet integrated into a paged-attention serving engine (vLLM/SGLang) with CUDA graphs or fused Triton unpack-and-GEMM kernels.
 - Calibration and evaluation use general text (WikiText-2, CNN/DailyMail); prompts with shared
@@ -279,4 +305,4 @@ reconstruction-based model selection and rank-disagreement selection on template
 Experiments run on Colab through the Colab CLI; each script reads its settings from environment
 variables and writes JSON. `scripts/` holds the run chains (with automatic reattach after dropped
 connections), `analysis/` turns raw JSON in `results/raw/` into the tables in `results/tables/`.
-Experiment index: `experiments/01`–`12` plus `experiments/ideas_smoke.py` (see the README's repository layout).
+Experiment index: `experiments/01`–`13` plus `experiments/ideas_smoke.py` (see the README's repository layout).

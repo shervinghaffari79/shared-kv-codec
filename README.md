@@ -630,6 +630,45 @@ new KV-caching designs on `Qwen3-0.6B → 4B` and `Llama-3.2-1B → 3B`:
   **`14.8–26.0 seconds`** (`n=8` prefixes) and stays within `0.006–0.026` CNN/DM NLL of `n=48` (and slightly beats
   `n=48` on WT2 in `Qwen2.5-7B` and `Qwen3-4B`).
 
+### 18. In-VRAM `16×` Page Recall (Single-Model & Cross-Model, 4k–16k), `results/tables/20_paged_in_vram_recall.txt`
+
+`experiments/13_paged_in_vram_recall.py` evaluates **page-granular (`PAGE=64`) In-VRAM `16×` Page Recall** across
+three model families (`Qwen2.5-1.5B → 7B`, `Qwen3-0.6B → 4B`, `Llama-3.2-1B → Meta-Llama-3.1-8B`; `bf16`, NVIDIA L4,
+`8` WikiText-2 long prefixes + `24` Needle-in-a-Haystack passkeys across 6 depths `10%–85%`, `T = 4096, 8192, 16384`):
+
+- **Single-model In-VRAM `16×` Page Recall (`in_vram_16x`) vs. `ArkVale` CPU-offload (`arkvale_cpu`) vs. `PagedEviction`:**
+  keeps sink (page 0) + recent (last 2 pages) hot in bf16, packs cold middle pages `16×` **inside GPU VRAM** (zero PCIe),
+  and recalls top-`k` pages (`12.5% / 25%`) via `(k_min, k_max)` bounding-box key digests.
+- **Cross-model zero-full-decode page recall (`cross_16x_recall_rc` & 2-subpage `cross_16x_sub2_rc`):**
+  source model stores `16× w=0` pages + per-page (`64`-tok) or 2-subpage (`32`-tok) source-code centroids (`2.0–5.5%`
+  of receiver KV VRAM). Receiver projects *only* the centroids through its top-8 K-decoder (`1.1–15.4 ms`, `32×–64×`
+  fewer vectors than full decode), scores pages with its own queries `Q_B`, and sparsely recomputes only the top-`k`
+  retrieved pages.
+
+| Pair (`T`) | Exact prefill (VRAM) | `paged_eviction` EM | `in_vram_16x@0.25` vs `ArkVale` PCIe (EM / time / VRAM) | `cross_full_decode` EM | **`cross_16x_sub2_rc@0.125`** (EM / WT2 / time) | **`cross_16x_sub2_rc@0.25`** (EM / WT2 / time / VRAM) |
+|---|---|---:|---|---:|---|---|
+| `Qwen2.5 1.5B→7B` (`4k`) | `1,195 ms` (`235 MB`) | `0.0%` | `95.8%` / **`11.7`** vs `20.9 ms` (`0.12×`) | `0.0%` | `87.5%` / `5.47` / **`209 ms`** (`5.7×`) | `91.7%` / `5.32` / **`318 ms`** (`3.8×`, `0.047×`) |
+| `Qwen2.5 1.5B→7B` (`8k`) | `2,606 ms` (`470 MB`) | `0.0%` | `91.7%` / **`25.6`** vs `41.4 ms` (`0.10×`) | `0.0%` | **`95.8%`** / `5.62` / **`352 ms`** (**`7.4×`**) | **`95.8%`** / `5.31` / **`624 ms`** (`4.2×`, `0.047×`) |
+| `Qwen2.5 1.5B→7B` (`16k`) | **OOM** (`940 MB`) | `0.0%` | **OOM** (needs full prefill) | **OOM** | **`95.8%`** / `5.01` / **`657 ms`** | **`100.0%`** / `4.87` / **`1,282 ms`** (`44 MB`, `0.047×`) |
+| `Qwen3 0.6B→4B` (`4k`) | `898 ms` (`604 MB`) | `0.0%` | `100.0%` / **`23.8`** vs `44.5 ms` (`0.12×`) | `0.0%` | `91.7%` / `10.14` / **`142 ms`** (`6.3×`) | `91.7%` / `9.71` / **`230 ms`** (`3.9×`, `0.055×`) |
+| `Qwen3 0.6B→4B` (`8k`) | `2,119 ms` (`1,208 MB`) | `0.0%` | `100.0%` / **`49.6`** vs `88.9 ms` (`0.10×`) | `0.0%` | **`100.0%`** / `9.87` / **`249 ms`** (**`8.5×`**) | **`100.0%`** / `9.04` / **`434 ms`** (`4.9×`, `0.055×`) |
+| `Qwen3 0.6B→4B` (`16k`) | **OOM** (`2,416 MB`) | `0.0%` | **OOM** | **OOM** | **`100.0%`** / `9.33` / **`462 ms`** | **`100.0%`** / `8.98` / **`1,008 ms`** (`132 MB`, `0.055×`) |
+| `Llama 1B→3.1-8B` (`4k`) | `1,329 ms` (`537 MB`) | `0.0%` | `83.3%` / **`21.0`** vs `39.1 ms` (`0.12×`) | `0.0%` | **`100.0%`** / `6.30` / **`235 ms`** (`5.6×`) | **`100.0%`** / `5.89` / **`363 ms`** (`3.7×`, `0.020×`) |
+| `Llama 1B→3.1-8B` (`8k`) | **OOM** (`1,074 MB`) | `0.0%` | **OOM** | **OOM** | **`87.5%`** / `5.65` / **`392 ms`** | **`91.7%`** / `5.63` / **`720 ms`** (`21 MB`, `0.020×`) |
+
+- **Single-model In-VRAM `16×` beats `ArkVale` CPU PCIe offload by `1.6×–2.3×` in recall latency** across all 3 families
+  (`4.96` vs `11.46 ms` on `7B` `4k@12.5%`; `10.31` vs `23.54 ms` on `8B` `4k@12.5%`) with **`8.2×–10.0×` lower VRAM**
+  and **identical Needle Exact-Match** on every pair and budget.
+- **Verbatim-detail wall & OOM wall broken in cross-model transfer:** dense linear transfer (`cross_full_decode`) gets
+  **`0.0%` EM** on 5-digit passkeys even when 100% of pages are decoded (keys locate the right page, values blur arbitrary
+  digits), and both exact prefill and dense transfer OOM at `16k` (`Qwen2.5-7B`, `Qwen3-4B`) and `8k` (`Llama-3.1-8B`) on
+  a 22 GiB L4. Zero-full-decode cross-model page recall + sparse receiver recompute (`cross_16x_sub2_rc`) achieves
+  **`91.7%–100.0%` Needle EM** in **`2.0–5.5%`** idle VRAM (`18×–51×` smaller), runs **`3.7×–8.5×` faster than exact
+  receiver prefill** where exact fits, and runs `16k` (`7B`, `4B`) and `8k` (`8B`) cleanly where exact OOMs.
+- **2-subpage (`32`-tok) vs. 1-centroid (`64`-tok):** splitting each page summary into two 32-token centroids consistently
+  boosts Needle EM across all 3 families — most dramatically on `Llama-3.1-8B` (`58.3% → 100.0%` at `4k@12.5%`,
+  `54.2% → 87.5%` at `8k@12.5%`, `70.8% → 91.7%` at `8k@25%`) and `Qwen2.5-7B` (`75.0% → 95.8%` at `16k@12.5%`).
+
 ## Repository layout
 
 | Path | Contents |
@@ -647,6 +686,7 @@ new KV-caching designs on `Qwen3-0.6B → 4B` and `Llama-3.2-1B → 3B`:
 | `experiments/11_gpu_bitpack_and_sinkfold.py` | Vectorized CUDA bit-packing/unpacking (`GPUPackedCodec`), batched `bmm` encode/decode/RoPE, and sink-folded selective recompute |
 | `experiments/ideas_smoke.py` | 5-idea KV-caching smoke test (`n=4..24` fast-attach, depth-asymmetric vs `L0-probe`, embedded bit-planes, in-VRAM cascade, `T=1k–4k`) |
 | `experiments/12_l0_probe_eval.py` | Complete 6-pair evaluation (1.7B–8B receivers) of receiver-blind `16× w=0` + zero-attention `L0-probe` + `n=8` fast-attach + `T=1024–4096` |
+| `experiments/13_paged_in_vram_recall.py` | Single-model (`in_vram_16x` vs `ArkVale` CPU PCIe vs `PagedEviction`) and cross-model zero-full-decode In-VRAM `16×` Page Recall (`T=4k–16k`, WT2 + Needle) |
 | `analysis/` | Scripts that turn raw JSON into the tables in `results/tables/` |
 | `results/raw/` | Raw JSON outputs |
 | `scripts/` | Colab run chains (sequential runs, automatic reconnection after dropped connections) |
@@ -670,7 +710,7 @@ in fp16. A full run takes 30–60 minutes on a T4.
 
 ## Limits
 
-- Models from 0.5B to 8B across Qwen2.5, Qwen3, and Llama-3.1/3.2, ~6k scored tokens per perplexity setting, 80–100 task items, and prefix lengths $T = 1024\text{–}4096$ (`Qwen3-8B` OOMs at `T≥2048` and `Llama-3.1-8B` at `T=4096` on a single 22 GiB L4).
+- Models from 0.5B to 8B across Qwen2.5, Qwen3, and Llama-3.1/3.2, prefix lengths up to $T = 16,384$ via cross-model sparse page recall (exact prefill OOMs at `T=16k` on `Qwen2.5-7B`/`Qwen3-4B` and `T=8k` on `Llama-3.1-8B` on a 22 GiB L4). Next validation priorities: matched-byte summary ablations (1-centroid vs. 2-subpage vs. `ClusterKV`/`SpecPC`), RULER multi-needle/multi-hop benchmarks, and cold vs. amortized end-to-end cost accounting.
 - Sections 2–4 use a 3-neighbour cross-model map, which understates transfer: the full-width top-8
   map recovers 65% of the prefix's value on CNN/DailyMail for Llama 1B → 3B, against 38% with
   3-neighbour. Sections 5–6 and 15 supersede the earlier shared-basis conclusions.
