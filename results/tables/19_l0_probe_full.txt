@@ -1,0 +1,150 @@
+== Qwen3-0.6B (L=28, NH=8, HD=1024) -> Qwen3-8B (L=36, NH=8, HD=1024)
+   (results/raw/l0_qwen3_0.6b_8b.json, NVIDIA L4, torch.bfloat16, 7168 B/tok = 16x src, n=8 fast-attach=26.0s, total=738s)
+
+-- WikiText-2 perplexity (n=24): exact=8.986, no prefix=17.527
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                  11.954   10.733   10.078    9.588
+  decoded L0 | rankdis                 11.954   10.852   10.256    9.842
+  free exact L0 | random               11.958   10.800   10.129    9.679
+  free exact L0 | L0-probe             11.958   10.689   10.075    9.710
+  fast-attach (n=8) | L0-probe         12.215   10.778   10.199    9.668
+
+-- CNN/DM summary NLL (n=100): exact=2.191, no prefix=3.600
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   3.257    2.883    2.572    2.422
+  decoded L0 | rankdis                  3.257    2.973    2.702    2.493
+  free exact L0 | random                3.254    2.885    2.573    2.429
+  free exact L0 | L0-probe              3.254    2.831    2.558    2.421
+  fast-attach (n=8) | L0-probe          3.319    2.898    2.584    2.427
+
+-- Long-context scaling & in-VRAM receiver wall-clock (ms) + WikiText-2 ppl
+      T   exact  L0-0a  probe   rdis   L0p.1   L0p.2   L0p.3 |  .1/ex  .2/ex |  ppl ex   rnd.2   L0p.2   L0p.3 | VRAM
+   1024   344.9   0.89   0.27   8.67   152.7   178.9   225.6 |   0.44   0.52 |   9.272  11.476  10.737  10.300 | 0.048x
+   2048  OOM
+   4096  OOM
+
+== Qwen2.5-1.5B (L=28, NH=2, HD=256) -> Qwen2.5-7B (L=28, NH=4, HD=512)
+   (results/raw/l0_qwen25_1.5b_7b.json, NVIDIA L4, torch.bfloat16, 1792 B/tok = 16x src, n=8 fast-attach=16.0s, total=727s)
+
+-- WikiText-2 perplexity (n=24): exact=5.954, no prefix=11.576
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   8.649    7.852    7.425    7.121
+  decoded L0 | rankdis                  8.649    8.042    7.591    7.213
+  free exact L0 | random                8.590    7.731    7.286    6.972
+  free exact L0 | L0-probe              8.590    7.895    7.412    7.099
+  fast-attach (n=8) | L0-probe          8.669    7.850    7.271    7.008
+
+-- CNN/DM summary NLL (n=100): exact=1.800, no prefix=3.156
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   2.992    2.671    2.376    2.198
+  decoded L0 | rankdis                  2.992    2.733    2.413    2.181
+  free exact L0 | random                2.988    2.657    2.365    2.183
+  free exact L0 | L0-probe              2.988    2.588    2.316    2.146
+  fast-attach (n=8) | L0-probe          3.015    2.622    2.332    2.160
+
+-- Long-context scaling & in-VRAM receiver wall-clock (ms) + WikiText-2 ppl
+      T   exact  L0-0a  probe   rdis   L0p.1   L0p.2   L0p.3 |  .1/ex  .2/ex |  ppl ex   rnd.2   L0p.2   L0p.3 | VRAM
+   1024   288.2   0.53   0.28   3.55   106.7   128.6   160.8 |   0.37   0.45 |   5.345   8.010   7.361   6.674 | 0.031x
+   2048   590.5   1.14   0.26   7.12   162.7   240.3   282.6 |   0.28   0.41 |   4.362   6.098   5.904   5.541 | 0.031x
+   4096  1262.0   3.13   0.31  14.19   315.8   435.5   576.2 |   0.25   0.35 |   5.275   6.476   6.622   6.367 | 0.031x
+
+== Llama-3.2-1B (L=16, NH=8, HD=512) -> Meta-Llama-3.1-8B (L=32, NH=8, HD=1024)
+   (results/raw/l0_llama_1b_8b.json, NVIDIA L4, torch.bfloat16, 2048 B/tok = 16x src, n=8 fast-attach=17.8s, total=785s)
+
+-- WikiText-2 perplexity (n=24): exact=6.159, no prefix=11.186
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   7.899    7.509    7.258    6.925
+  decoded L0 | rankdis                  7.899    7.493    7.233    6.958
+  free exact L0 | random                7.863    7.475    7.167    6.864
+  free exact L0 | L0-probe              7.863    7.296    7.007    6.830
+  fast-attach (n=8) | L0-probe          8.204    7.504    7.140    6.936
+
+-- CNN/DM summary NLL (n=100): exact=1.579, no prefix=3.064
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   2.652    2.331    2.074    1.948
+  decoded L0 | rankdis                  2.652    2.404    2.164    2.006
+  free exact L0 | random                2.648    2.324    2.062    1.937
+  free exact L0 | L0-probe              2.648    2.299    2.085    1.912
+  fast-attach (n=8) | L0-probe          2.696    2.347    2.101    1.922
+
+-- Long-context scaling & in-VRAM receiver wall-clock (ms) + WikiText-2 ppl
+      T   exact  L0-0a  probe   rdis   L0p.1   L0p.2   L0p.3 |  .1/ex  .2/ex |  ppl ex   rnd.2   L0p.2   L0p.3 | VRAM
+   1024   329.4   0.80   0.29   7.70   137.7   165.0   206.2 |   0.42   0.50 |   6.920   8.713   8.144   7.877 | 0.016x
+   2048   674.0   1.78   0.27  15.39   226.1   311.4   356.0 |   0.34   0.46 |   5.334   6.481   6.365   6.154 | 0.016x
+   4096  OOM
+
+== Qwen3-0.6B (L=28, NH=8, HD=1024) -> Qwen3-4B (L=36, NH=8, HD=1024)
+   (results/raw/l0_qwen3_0.6b_4b.json, NVIDIA L4, torch.bfloat16, 7168 B/tok = 16x src, n=8 fast-attach=25.7s, total=641s)
+
+-- WikiText-2 perplexity (n=24): exact=12.430, no prefix=24.519
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                  17.141   15.233   14.277   13.485
+  decoded L0 | rankdis                 17.141   15.301   14.319   13.683
+  free exact L0 | random               17.157   15.294   14.347   13.546
+  free exact L0 | L0-probe             17.157   15.231   14.171   13.467
+  fast-attach (n=8) | L0-probe         16.993   15.075   14.016   13.333
+
+-- CNN/DM summary NLL (n=100): exact=2.440, no prefix=3.939
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   3.358    2.951    2.742    2.658
+  decoded L0 | rankdis                  3.358    3.023    2.781    2.633
+  free exact L0 | random                3.359    2.952    2.742    2.671
+  free exact L0 | L0-probe              3.359    2.913    2.750    2.691
+  fast-attach (n=8) | L0-probe          3.426    2.955    2.738    2.603
+
+-- Long-context scaling & in-VRAM receiver wall-clock (ms) + WikiText-2 ppl
+      T   exact  L0-0a  probe   rdis   L0p.1   L0p.2   L0p.3 |  .1/ex  .2/ex |  ppl ex   rnd.2   L0p.2   L0p.3 | VRAM
+   1024   233.5   0.79   0.27   8.76   121.9   139.9   151.0 |   0.52   0.60 |  13.026  16.982  15.557  14.477 | 0.048x
+   2048   411.3   1.16   0.27  17.41   212.5   257.8   305.8 |   0.52   0.63 |  10.309  12.331  12.699  12.015 | 0.049x
+   4096   931.2   2.75   0.73  34.16   416.0   544.9   658.9 |   0.45   0.59 |  10.204  11.830  12.146  11.418 | 0.049x
+
+== Qwen3-0.6B (L=28, NH=8, HD=1024) -> Qwen3-1.7B (L=28, NH=8, HD=1024)
+   (results/raw/l0_qwen3_0.6b_1.7b.json, NVIDIA L4, torch.bfloat16, 7168 B/tok = 16x src, n=8 fast-attach=20.5s, total=475s)
+
+-- WikiText-2 perplexity (n=24): exact=15.492, no prefix=29.990
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                  18.618   17.380   16.775   16.127
+  decoded L0 | rankdis                 18.618   17.549   16.853   16.341
+  free exact L0 | random               18.606   17.472   16.865   16.262
+  free exact L0 | L0-probe             18.606   17.371   16.443   16.216
+  fast-attach (n=8) | L0-probe         18.722   17.383   16.560   15.976
+
+-- CNN/DM summary NLL (n=100): exact=2.398, no prefix=4.040
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   2.938    2.710    2.597    2.540
+  decoded L0 | rankdis                  2.938    2.772    2.640    2.540
+  free exact L0 | random                2.935    2.711    2.603    2.538
+  free exact L0 | L0-probe              2.935    2.710    2.616    2.540
+  fast-attach (n=8) | L0-probe          3.019    2.766    2.628    2.530
+
+-- Long-context scaling & in-VRAM receiver wall-clock (ms) + WikiText-2 ppl
+      T   exact  L0-0a  probe   rdis   L0p.1   L0p.2   L0p.3 |  .1/ex  .2/ex |  ppl ex   rnd.2   L0p.2   L0p.3 | VRAM
+   1024    95.4   0.72   0.28   6.76    95.8    95.1    96.9 |   1.00   1.00 |  16.012  18.063  17.289  16.806 | 0.062x
+   2048   174.6   0.95   0.27  13.51   144.8   157.6   177.4 |   0.83   0.90 |  14.247  15.611  15.878  15.365 | 0.062x
+   4096   395.3   2.22   0.74  26.72   273.9   319.2   383.3 |   0.69   0.81 |  13.918  15.168  15.118  14.864 | 0.062x
+
+== Llama-3.2-1B (L=16, NH=8, HD=512) -> Llama-3.2-3B (L=28, NH=8, HD=1024)
+   (results/raw/l0_llama_1b_3b.json, NVIDIA L4, torch.float16, 2048 B/tok = 16x src, n=8 fast-attach=14.8s, total=490s)
+
+-- WikiText-2 perplexity (n=24): exact=7.538, no prefix=13.978
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   9.379    8.826    8.459    8.169
+  decoded L0 | rankdis                  9.379    8.892    8.490    8.228
+  free exact L0 | random                9.345    8.813    8.447    8.145
+  free exact L0 | L0-probe              9.345    8.681    8.452    8.299
+  fast-attach (n=8) | L0-probe          9.612    8.850    8.507    8.349
+
+-- CNN/DM summary NLL (n=100): exact=1.680, no prefix=3.238
+  strategy (16x w=0 receiver-blind)     rho 0  rho 0.1  rho 0.2  rho 0.3
+  decoded L0 | random                   2.707    2.362    2.143    2.024
+  decoded L0 | rankdis                  2.707    2.421    2.212    2.053
+  free exact L0 | random                2.711    2.362    2.141    2.021
+  free exact L0 | L0-probe              2.711    2.354    2.165    2.012
+  fast-attach (n=8) | L0-probe          2.769    2.405    2.185    2.031
+
+-- Long-context scaling & in-VRAM receiver wall-clock (ms) + WikiText-2 ppl
+      T   exact  L0-0a  probe   rdis   L0p.1   L0p.2   L0p.3 |  .1/ex  .2/ex |  ppl ex   rnd.2   L0p.2   L0p.3 | VRAM
+   1024   164.4   0.70   0.28   6.79    87.8    99.8   121.5 |   0.53   0.61 |   8.270   9.791   9.512   9.280 | 0.018x
+   2048   289.0   1.20   0.28  13.49   154.4   196.2   219.8 |   0.53   0.68 |   6.636   7.614   7.658   7.544 | 0.018x
+   4096   697.0   3.10   0.73  26.84   310.6   380.0   469.8 |   0.45   0.55 |   6.206   7.435   7.403   7.146 | 0.018x
+

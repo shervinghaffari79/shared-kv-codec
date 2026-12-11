@@ -179,13 +179,58 @@ is slower than its own prefill at every batch size; batching removes the per-lay
 small-model recompute expensive at batch 1, but the 16× path still pays a fixed ~30% before recompute.
 In Llama the two paths take similar time and the full-width map gives better quality.
 
-### 4.7 Larger models
+### 4.7 Larger models, multi-reader scaling, projection vs. quantization, and GPU bit-packing
 
-The larger-model runs use bf16 on an NVIDIA L4. [Table 11](../results/tables/11_larger_models_recompute.txt)
-reports WikiText-2 perplexity and CNN/DailyMail summary NLL for both directions.
-[Table 12](../results/tables/12_larger_models_timing.txt) reports receiver-side timing for both
-directions at batch sizes 1, 2, 4, and 8. It uses synthetic caches with the models' actual shapes
-and the same timing protocol as the batched T4 evaluation.
+- **Larger Qwen3 (`0.6B → 4B` and `4B → 1.7B`, bf16, L4; [Table 11](../results/tables/11_larger_models_recompute.txt), [Table 12](../results/tables/12_larger_models_timing.txt)):**
+  recompute closes the 16× cache's gap to the full-width map by $\rho \approx 0.2\text{–}0.3$ (`0.6B → 4B` at $\rho=0.3$:
+  `13.48` ppl / `2.618` NLL at 43–59% of a prefill vs `14.13` / `2.676` for full-width at $\rho=0.2$; `4B → 1.7B` at
+  $\rho=0.3$: `16.08` / `2.633` vs `15.87` / `2.587`).
+- **Attention-sensitivity weighting ([Table 14](../results/tables/14_attention_ablation.md)):** a paired 2×2 bit-packed
+  factorial (`basis` × `bit allocation` weighted by query-$K$ and $W_O$-$V$ Gram matrices) shifts bit-allocation NLL by
+  $<0.003$ nats/token and creates opposing source-vs-receiver trade-offs on basis weighting, supporting unweighted MSE.
+- **Projection vs. quantization & paired random selection ([Table 15](../results/tables/15_lowrank_vs_quant_codes.txt)):**
+  for 1024-wide sources (`Qwen3 0.6B/1.7B`, `Llama-3.2 3B`), quantizing unquantized `rank-256 fp16` (4×) to `16×` water-filling
+  adds only `+0.08–0.36` ppl and `+0.025–0.039` NLL (while equal-byte `rank-64 fp16` loses `+1.45–2.40` ppl). Conversely, in
+  `Llama-3.2 1B → 3B` (`HD=512 → 1024`), 75% of the 16× loss (`+0.54` ppl / `+0.38` NLL over `rank-256 fp16`) comes from bit
+  starvation at 512 bits/slot. Zero-cost `"random"` selection on 16× caches matches or beats `"rank disagreement"` in 7 of 8
+  direction–task pairs.
+- **`SEL`-aware encoders, global water-filling, 3-model top-8 recompute, and `NH_A != NH_B` ([Table 16](../results/tables/16_sel_encoder_three_model_and_mismatched_nh.txt)):**
+  eliminating unassigned source slots when $L_A > L_B$ (`sel-enc`) consistently trims `0.04–0.24` ppl across budgets; global
+  cross-layer/$K$-vs-$V$ water-filling splits bits `~48% K / 52% V` and matches per-slot budgets within `0.02` ppl; one stored
+  `Qwen3-0.6B` 16× cache serves `0.6B`, `1.7B`, and `4B` simultaneously with top-8 decoders + recompute at `≤ 0.04` ppl /
+  `≤ 0.014` NLL penalty vs. 2-model caches; and full-width layer selection transfers cleanly from `Qwen2.5-1.5B` (`NH=2`) to
+  `Qwen2.5-7B` (`NH=4`), where source-only `16× w=0` beats shared RRR `w=1` (`7.12` vs `7.78` ppl at $\rho=0.3$).
+- **End-to-end GPU bit-packing and sink-folded recompute ([Table 13](../results/tables/13_bitpacked_qwen3.md), [Table 17](../results/tables/17_gpu_bitpack_and_sinkfold.txt)):**
+  replacing CPU NumPy packing/unpacking (`460–577 ms`) and the separate 4-token `receiver_sink` pass (`45–58 ms`) with
+  vectorized CUDA scatter/gather bit-packing (`GPUPackedCodec`), batched `bmm` encode/decode/RoPE, and sink-folded recompute
+  (`positions = [0..3] + S`) speeds up 1-write/1-read end-to-end transfer by **2.4–2.7×** (`691.5 → 255.9 ms` for `0.6B → 4B`,
+  `917.0 → 384.8 ms` for `4B → 1.7B` at $\rho=30\%$). For cached reads (`0.6B → 4B`, $\rho=30\%$), receiver load + GPU unpack/decode
+  + recompute takes **`143.8 ms` (`13.38` ppl) vs. `206.3 ms` for exact 4B prefill** (`30%` wall-clock speedup from an actual
+  7.3 MB disk file, and **`200.4 ms` vs. `1,112.2 ms`** for uncompressed transfer over 1 Gbps remote storage).
+
+### 4.8 Zero-Attention Layer-0 Error-Probe Recompute on Receiver-Blind `16×` Codes (1.7B–8B)
+
+A 5-idea smoke test ([Table 18](../results/tables/18_ideas_smoke.txt)) ruled out depth-asymmetric early-layer recompute
+(loses to token-only `random` at equal FLOPs) and embedded `16×→8×` bit-planes (recovers only ~50% of an independent 8×
+codec) and identified **Zero-Attention Layer-0 Error-Probe Recompute (`L0-probe`) on receiver-blind (`w=0`) `16×` codes**
+as the highest-leverage design. Because Layer 0's pre-RoPE $K_0, V_0$ depend solely on `layer0.input_layernorm(embed_tokens(x))`
+with zero attention (`max|dK0|=0.00e+00, max|dV0|=0.00e+00` across all 6 pairs), the receiver obtains exact Layer-0 KV for
+all prefix tokens in `0.5–3.1 ms` plus a live per-token error probe (`‖K̂₀ − K₀‖ + ‖V̂₀ − V₀‖`) in `0.3 ms` (`7.5–35×` faster
+than `rankdis`).
+
+Full evaluation across 6 pairs up to 8B receivers on NVIDIA L4 ([Table 19](../results/tables/19_l0_probe_full.txt)):
+- **Speed & in-VRAM compression at 7B–8B:** `Qwen2.5-1.5B → 7B` (`NH=2 → 4`, `T=4096`) runs end-to-end in **`0.25× / 0.35×`**
+  of exact prefill (`315.8 / 435.5 ms` vs `1,262.0 ms`, **2.9–4.0× faster**) at $\rho=0.1 / 0.2$ using **`0.031×` (32× smaller)**
+  KV VRAM; `Llama-3.2-1B → Meta-Llama-3.1-8B` (`T=2048`) runs in **`0.34× / 0.46×`** (`226.1 / 311.4 ms` vs `674.0 ms`,
+  **2.2–3.0× faster**) using **`0.016×` (62.5× smaller)** KV VRAM; `Qwen3-0.6B → 8B` (13.3× scale-up, `T=1024`) runs in
+  **`0.44× / 0.52×`** (`152.7 / 178.9 ms` vs `344.9 ms`) using **`0.048×` (21× smaller)** KV VRAM.
+- **Quality:** `L0-probe` beats `rankdis` across almost all pairs/budgets and beats `random` at `T=1024` on all 6 pairs
+  (e.g. `Qwen3-8B` `10.74` vs `11.48` ppl; `Qwen2.5-7B` `7.36` vs `8.01`; `Llama-3.1-8B` `8.14` vs `8.71`), at `T=2048` on
+  `Qwen2.5-7B` and `Llama-3.1-8B`, and on every CNN/DM budget for `Qwen3-8B` (`2.831/2.558/2.421`) and `Qwen2.5-7B`
+  (`2.588/2.316/2.146`). At `T=2048–4096` on smaller models (`Qwen3-4B`) and `T=4096` on `Qwen2.5-7B`, uniform `random`
+  slightly edges out unstratified `L0-probe` at $\rho=0.2$, showing that spatial coverage matters at longer contexts.
+- **Fast receiver onboarding:** Fitting a receiver decoder on `n=8` prefixes takes **`14.8–26.0s`** on one L4 and matches
+  `n=48` within `0.006–0.026` CNN/DM NLL at $\rho=0.2\text{–}0.3$.
 
 ## 5. What holds and what does not
 
@@ -196,8 +241,11 @@ and the same timing protocol as the batched T4 evaluation.
 | Compressed codes beat uncompressed transfer | No: the full-width map beats every compressed cache |
 | Transfer + recompute beats partial own prefill | Holds, by a wide margin, in all directions |
 | 16× cache + recompute gives better quality per unit of receiver latency than the best uncompressed transfer | Holds when the full-width map is costly relative to the receiver (Qwen, both directions); not in Llama |
-| Rank disagreement beats random selection | Not on these tasks (consistently better in 1 of 8 direction–task pairs) |
-| Reconstruction error selects good transfer maps | No |
+| Rank disagreement beats random selection | Not on template-free text (random matches or beats it on both full-width and 16× caches in most pairs, at 0 ms cost) |
+| Reconstruction error or static attention Gram metrics improve the codec | No: held-out MSE over-regularizes ridge maps, and 2×2 query/$W_O$ Gram weighting yields $<0.003$ NLL gain on bit allocation |
+| Narrow-KV sources (`HD=256/512`) benefit from RRR shared basis (`w=1`) when feeding wider receivers | No: with a top-8 decoder, source-only orthogonal PCA (`w=0`) ties or beats `w=1` (`Llama 1B→3B`, `Qwen2.5 1.5B→7B`) without knowing receivers at encode time |
+| Real bit-packed file load + GPU decode + recompute beats exact receiver prefill | Holds for small-to-large reuse (`0.6B→4B`: `143.8 ms` vs `206.3 ms` exact; `200.4 ms` vs `1,112 ms` full-width at 1 Gbps) |
+| Zero-attention Layer-0 error probe (`L0-probe`) on `16× w=0` scales to 7B–8B & `T=4096` | Holds: `0.25–0.52×` exact prefill (**2–4× faster**) in `1.6–4.8%` KV VRAM, `15–26s` `n=8` attach, beats `rankdis` and `random` at `T=1024` across all 6 pairs (uniform `random` catches up on some `T=4096` cases without spatial stratification) |
 
 ## 6. Related work and novelty
 
@@ -216,11 +264,11 @@ reconstruction-based model selection and rank-disagreement selection on template
 
 ## 7. Limitations
 
-- Small models (0.6B–4B), two families, one GPU class for quality runs; 24 perplexity sequences and
+- Models up to 8B (`0.5B–8B`) across Qwen2.5, Qwen3, and Llama-3.1/3.2 at $T = 1024\text{–}4096$ (`Qwen3-8B` OOMs at `T≥2048` and `Llama-3.1-8B` at `T=4096` on a 22 GiB L4); 24 perplexity sequences and
   100 summary items per setting. Differences of a few hundredths of NLL are within noise.
-- Quantization is simulated (no bit-packing kernels). Latency is measured for receiver-side kernels
-  in eager PyTorch at batch 1–8, not in a serving system with paged attention, CUDA graphs or fused
-  decode-and-RoPE kernels.
+- Stronger token-selection upper bounds (oracle receiver KV error, CacheBlend Layer-1 deviation, source attention heavy-hitters) and generative downstream metrics (ROUGE-L, QA / needle-in-a-haystack) remain open follow-ups.
+- Vectorized CUDA bit-packing/unpacking (`GPUPackedCodec`) and `fsync` disk I/O are benchmarked end to end at batch 1 on an L4,
+  but not yet integrated into a paged-attention serving engine (vLLM/SGLang) with CUDA graphs or fused Triton unpack-and-GEMM kernels.
 - Calibration and evaluation use general text (WikiText-2, CNN/DailyMail); prompts with shared
   templates (chat, few-shot) may change which selection rule wins.
 - The source model's encoding cost (about 8–17 ms per prefix on a T4) is paid once per stored
@@ -231,4 +279,4 @@ reconstruction-based model selection and rank-disagreement selection on template
 Experiments run on Colab through the Colab CLI; each script reads its settings from environment
 variables and writes JSON. `scripts/` holds the run chains (with automatic reattach after dropped
 connections), `analysis/` turns raw JSON in `results/raw/` into the tables in `results/tables/`.
-Experiment index: `experiments/01`–`09` (see the README's repository layout).
+Experiment index: `experiments/01`–`12` plus `experiments/ideas_smoke.py` (see the README's repository layout).

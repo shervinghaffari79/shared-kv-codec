@@ -1,0 +1,139 @@
+== Qwen3-0.6B -> Qwen3-4B  (results/raw/ideas_qwen_0.6b_4b.json, NVIDIA L4, torch.bfloat16, ncal=24, ideas=1,2,4,5, 310s)
+
+-- WikiText-2 ppl (12 prefixes), receiver Qwen3-4B: exact 10.878, 16x w=1 at rho 0 14.820
+   Idea 1, receiver-blind store (decoder fitted from n calibration sequences, 16x codes):
+     w1 n_all   rho 0   14.820   random 0.2   12.790
+     w0 n_all   rho 0   15.358   random 0.2   12.862
+     w0 n8      rho 0   15.388   random 0.2   12.861   fit 7.1s
+     w0 n4      rho 0   18.394   random 0.2   15.274   fit 5.7s
+   Idea 2, depth-asymmetric recompute (cost = share of a receiver prefill):
+     I2 k0=2 rand 0           cost 0.056    14.677   vs token-random at equal cost +0.722
+     I2 tok rand 0.1          cost 0.100    13.263
+     I2 tok+L0 probe 0.1      cost 0.100    13.088   vs token-random at equal cost -0.175
+     I2 tok+L0 rand 0.1       cost 0.100    13.324   vs token-random at equal cost +0.061
+     I2 k0=4 rand 0           cost 0.111    14.610   vs token-random at equal cost +1.399
+     I2 k0=2 probe 0.1        cost 0.150    12.939   vs token-random at equal cost -0.087
+     I2 k0=2 rand 0.1         cost 0.150    13.232   vs token-random at equal cost +0.206
+     I2 k0=4 probe 0.1        cost 0.200    12.863   vs token-random at equal cost +0.073
+     I2 k0=4 rand 0.1         cost 0.200    13.115   vs token-random at equal cost +0.325
+     I2 tok rand 0.2          cost 0.200    12.790
+     I2 tok+L0 probe 0.2      cost 0.200    12.173   vs token-random at equal cost -0.617
+     I2 tok+L0 rand 0.2       cost 0.200    12.841   vs token-random at equal cost +0.051
+     I2 k0=2 probe 0.2        cost 0.244    12.152   vs token-random at equal cost -0.167
+     I2 k0=2 rand 0.2         cost 0.244    12.826   vs token-random at equal cost +0.508
+     I2 k0=4 probe 0.2        cost 0.289    12.162   vs token-random at equal cost +0.315
+     I2 k0=4 rand 0.2         cost 0.289    12.621   vs token-random at equal cost +0.774
+     I2 tok rand 0.3          cost 0.300    11.729
+     I2 tok+L0 probe 0.3      cost 0.300    11.570   vs token-random at equal cost -0.159
+     I2 tok+L0 rand 0.3       cost 0.300    11.767   vs token-random at equal cost +0.038
+
+-- CNN/DM NLL (40 prefixes), receiver Qwen3-4B: exact 2.388, 16x w=1 at rho 0 3.378
+   Idea 1, receiver-blind store (decoder fitted from n calibration sequences, 16x codes):
+     w1 n_all   rho 0    3.378   random 0.2    2.748
+     w0 n_all   rho 0    3.476   random 0.2    2.782
+     w0 n8      rho 0    3.524   random 0.2    2.819   fit 7.1s
+     w0 n4      rho 0    3.595   random 0.2    3.159   fit 5.7s
+   Idea 2, depth-asymmetric recompute (cost = share of a receiver prefill):
+     I2 k0=2 rand 0           cost 0.056     3.312   vs token-random at equal cost +0.171
+     I2 tok rand 0.1          cost 0.100     2.952
+     I2 tok+L0 probe 0.1      cost 0.100     2.900   vs token-random at equal cost -0.052
+     I2 tok+L0 rand 0.1       cost 0.100     2.954   vs token-random at equal cost +0.002
+     I2 k0=4 rand 0           cost 0.111     3.214   vs token-random at equal cost +0.285
+     I2 k0=2 probe 0.1        cost 0.150     2.900   vs token-random at equal cost +0.050
+     I2 k0=2 rand 0.1         cost 0.150     2.909   vs token-random at equal cost +0.059
+     I2 k0=4 probe 0.1        cost 0.200     2.865   vs token-random at equal cost +0.117
+     I2 k0=4 rand 0.1         cost 0.200     2.861   vs token-random at equal cost +0.113
+     I2 tok rand 0.2          cost 0.200     2.748
+     I2 tok+L0 probe 0.2      cost 0.200     2.697   vs token-random at equal cost -0.051
+     I2 tok+L0 rand 0.2       cost 0.200     2.749   vs token-random at equal cost +0.001
+     I2 k0=2 probe 0.2        cost 0.244     2.733   vs token-random at equal cost +0.033
+     I2 k0=2 rand 0.2         cost 0.244     2.746   vs token-random at equal cost +0.046
+     I2 k0=4 probe 0.2        cost 0.289     2.730   vs token-random at equal cost +0.078
+     I2 k0=4 rand 0.2         cost 0.289     2.739   vs token-random at equal cost +0.086
+     I2 tok rand 0.3          cost 0.300     2.640
+     I2 tok+L0 probe 0.3      cost 0.300     2.636   vs token-random at equal cost -0.005
+     I2 tok+L0 rand 0.3       cost 0.300     2.643   vs token-random at equal cost +0.002
+
+-- Ideas 4 and 5: receiver path from resident 16x codes (bf16, batch 1, ms) and long-prefix quality
+       T   exact  decode    rho0   rho.1   rho.3 | rho.1/exact rho.3/exact | ppl exact    rho0   rho.1   rho.3 | packed/recv-KV bytes
+    1024   237.7    37.2   104.1   107.6   135.4 |        0.45        0.57 |     9.836  17.718  15.484  13.109 | 0.048
+    2048   409.3    83.5   148.4   199.4   288.1 |        0.49        0.70 |    16.778  22.841  20.440  18.502 | 0.049
+    4096   928.8   159.6   260.2   386.0   632.7 |        0.42        0.68 |     7.466  10.732   9.186   8.111 | 0.049
+    8192  out of memory
+
+== Llama-3.2-1B -> Llama-3.2-3B  (results/raw/ideas_llama_1b_3b.json, NVIDIA L4, torch.float16, ncal=24, ideas=1,2,3, 235s)
+
+-- WikiText-2 ppl (12 prefixes), receiver Llama-3.2-3B: exact 6.804, 16x w=1 at rho 0 8.480
+   Idea 1, receiver-blind store (decoder fitted from n calibration sequences, 16x codes):
+     w1 n_all   rho 0    8.480   random 0.2    7.657
+     w0 n_all   rho 0    8.553   random 0.2    7.641
+     w0 n8      rho 0    8.744   random 0.2    7.865   fit 5.4s
+     w0 n4      rho 0    9.881   random 0.2    9.025   fit 4.3s
+   Idea 2, depth-asymmetric recompute (cost = share of a receiver prefill):
+     I2 k0=2 rand 0           cost 0.071     8.270   vs token-random at equal cost +0.105
+     I2 tok rand 0.1          cost 0.100     8.039
+     I2 tok+L0 probe 0.1      cost 0.100     7.854   vs token-random at equal cost -0.185
+     I2 tok+L0 rand 0.1       cost 0.100     8.017   vs token-random at equal cost -0.022
+     I2 k0=4 rand 0           cost 0.143     8.193   vs token-random at equal cost +0.318
+     I2 k0=2 probe 0.1        cost 0.164     7.596   vs token-random at equal cost -0.197
+     I2 k0=2 rand 0.1         cost 0.164     7.870   vs token-random at equal cost +0.076
+     I2 tok rand 0.2          cost 0.200     7.657
+     I2 tok+L0 probe 0.2      cost 0.200     7.614   vs token-random at equal cost -0.043
+     I2 tok+L0 rand 0.2       cost 0.200     7.634   vs token-random at equal cost -0.024
+     I2 k0=4 probe 0.1        cost 0.229     7.596   vs token-random at equal cost +0.015
+     I2 k0=4 rand 0.1         cost 0.229     7.828   vs token-random at equal cost +0.248
+     I2 k0=2 probe 0.2        cost 0.257     7.423   vs token-random at equal cost -0.079
+     I2 k0=2 rand 0.2         cost 0.257     7.512   vs token-random at equal cost +0.009
+     I2 tok rand 0.3          cost 0.300     7.387
+     I2 tok+L0 probe 0.3      cost 0.300     7.472   vs token-random at equal cost +0.085
+     I2 tok+L0 rand 0.3       cost 0.300     7.351   vs token-random at equal cost -0.036
+     I2 k0=4 probe 0.2        cost 0.314     7.406
+     I2 k0=4 rand 0.2         cost 0.314     7.464
+   Idea 3, progressive bit planes (receiver):
+     I3 16x w0 rand 0.2                  7.641
+     I3 16x w0 rho 0                     8.553
+     I3 16x w1 rho 0                     8.480
+     I3 8x w0 embedded rand 0.2          7.492
+     I3 8x w0 embedded rho 0             8.292
+     I3 8x w0 indep rand 0.2             7.406
+     I3 8x w0 indep rho 0                8.102
+     I3 8x w1 indep rho 0                8.031
+   Idea 3, source Llama-3.2-1B reading the planes: exact 8.315, 16x w0 9.300, 8x w0 embedded 9.142, 8x w0 indep 8.908
+
+-- CNN/DM NLL (40 prefixes), receiver Llama-3.2-3B: exact 1.670, 16x w=1 at rho 0 2.708
+   Idea 1, receiver-blind store (decoder fitted from n calibration sequences, 16x codes):
+     w1 n_all   rho 0    2.708   random 0.2    2.149
+     w0 n_all   rho 0    2.703   random 0.2    2.120
+     w0 n8      rho 0    2.745   random 0.2    2.177   fit 5.4s
+     w0 n4      rho 0    2.813   random 0.2    2.355   fit 4.3s
+   Idea 2, depth-asymmetric recompute (cost = share of a receiver prefill):
+     I2 k0=2 rand 0           cost 0.071     2.478   vs token-random at equal cost +0.006
+     I2 tok rand 0.1          cost 0.100     2.377
+     I2 tok+L0 probe 0.1      cost 0.100     2.378   vs token-random at equal cost +0.001
+     I2 tok+L0 rand 0.1       cost 0.100     2.372   vs token-random at equal cost -0.005
+     I2 k0=4 rand 0           cost 0.143     2.426   vs token-random at equal cost +0.146
+     I2 k0=2 probe 0.1        cost 0.164     2.246   vs token-random at equal cost +0.015
+     I2 k0=2 rand 0.1         cost 0.164     2.245   vs token-random at equal cost +0.014
+     I2 tok rand 0.2          cost 0.200     2.149
+     I2 tok+L0 probe 0.2      cost 0.200     2.179   vs token-random at equal cost +0.030
+     I2 tok+L0 rand 0.2       cost 0.200     2.143   vs token-random at equal cost -0.006
+     I2 k0=4 probe 0.1        cost 0.229     2.219   vs token-random at equal cost +0.107
+     I2 k0=4 rand 0.1         cost 0.229     2.209   vs token-random at equal cost +0.097
+     I2 k0=2 probe 0.2        cost 0.257     2.107   vs token-random at equal cost +0.032
+     I2 k0=2 rand 0.2         cost 0.257     2.070   vs token-random at equal cost -0.005
+     I2 tok rand 0.3          cost 0.300     2.020
+     I2 tok+L0 probe 0.3      cost 0.300     2.024   vs token-random at equal cost +0.004
+     I2 tok+L0 rand 0.3       cost 0.300     2.014   vs token-random at equal cost -0.006
+     I2 k0=4 probe 0.2        cost 0.314     2.071
+     I2 k0=4 rand 0.2         cost 0.314     2.054
+   Idea 3, progressive bit planes (receiver):
+     I3 16x w0 rand 0.2                  2.120
+     I3 16x w0 rho 0                     2.703
+     I3 16x w1 rho 0                     2.708
+     I3 8x w0 embedded rand 0.2          2.061
+     I3 8x w0 embedded rho 0             2.532
+     I3 8x w0 indep rand 0.2             2.014
+     I3 8x w0 indep rho 0                2.386
+     I3 8x w1 indep rho 0                2.372
+   Idea 3, source Llama-3.2-1B reading the planes: exact 1.744, 16x w0 1.885, 8x w0 embedded 1.834, 8x w0 indep 1.806
+
