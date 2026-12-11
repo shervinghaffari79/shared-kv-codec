@@ -1,0 +1,160 @@
+== Qwen3-4B -> Qwen3-1.7B  (results/raw/exp10_qwen_4b_1.7b.json, NVIDIA L4, torch.bfloat16, 2363s)
+   legacy dead source slots: 8/36 [2, 7, 11, 15, 20, 24, 28, 33]; SEL-aware dead slots: 0/36
+   global water-filling bit share (exact 16x total): K=47.7%, V=52.3%
+
+-- WikiText-2 perplexity (lower is better)
+   source Qwen3-4B: exact=12.430,  16x w=0=13.137,  16x w=1 slot-enc=13.203,  16x w=1 sel-enc=13.236,  16x w=1 sel-enc+gwf=13.224
+   receiver Qwen3-1.7B: exact=15.492, no prefix=29.990
+     cache | rule                                      rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement         17.390   16.594   16.154   15.871   15.408
+     full-width top-8 map | random                    17.390   16.607   16.349   16.036   15.509
+     16x w=0 top-8 | rank disagreement                18.762   17.388   16.605   16.109   15.519
+     16x w=0 top-8 | random                           18.762   17.513   16.873   16.381   15.654
+     16x w=1 slot-enc top-8 | rank disagreement       18.487   17.197   16.586   16.080   15.533
+     16x w=1 slot-enc top-8 | random                  18.487   17.258   16.761   16.252   15.558
+     16x w=1 sel-enc top-8 | rank disagreement        18.366   17.118   16.445   15.951   15.459
+     16x w=1 sel-enc top-8 | random                   18.366   17.185   16.703   16.194   15.546
+     16x w=1 sel-enc+gwf top-8 | rank disagreement    18.384   17.119   16.501   15.969   15.471
+     16x w=1 sel-enc+gwf top-8 | random               18.384   17.215   16.723   16.191   15.534
+
+-- CNN/DM summary NLL (lower is better)
+   source Qwen3-4B: exact=2.440,  16x w=0=2.381,  16x w=1 slot-enc=2.374,  16x w=1 sel-enc=2.375,  16x w=1 sel-enc+gwf=2.373
+   receiver Qwen3-1.7B: exact=2.398, no prefix=4.040
+     cache | rule                                      rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement          2.872    2.726    2.651    2.587    2.506
+     full-width top-8 map | random                     2.872    2.703    2.642    2.598    2.524
+     16x w=0 top-8 | rank disagreement                 3.233    2.951    2.757    2.652    2.499
+     16x w=0 top-8 | random                            3.233    2.899    2.757    2.678    2.555
+     16x w=1 slot-enc top-8 | rank disagreement        3.169    2.903    2.729    2.635    2.489
+     16x w=1 slot-enc top-8 | random                   3.169    2.848    2.728    2.658    2.542
+     16x w=1 sel-enc top-8 | rank disagreement         3.191    2.901    2.738    2.634    2.493
+     16x w=1 sel-enc top-8 | random                    3.191    2.853    2.732    2.652    2.538
+     16x w=1 sel-enc+gwf top-8 | rank disagreement     3.198    2.912    2.742    2.635    2.493
+     16x w=1 sel-enc+gwf top-8 | random                3.198    2.856    2.731    2.652    2.536
+
+== Llama-3.2-3B -> Llama-3.2-1B  (results/raw/exp10_llama_3b_1b.json, NVIDIA L4, torch.float16, 991s)
+   legacy dead source slots: 12/28 [1, 3, 6, 8, 10, 12, 15, 17, 19, 21, 24, 26]; SEL-aware dead slots: 0/28
+   global water-filling bit share (exact 16x total): K=47.5%, V=52.5%
+
+-- WikiText-2 perplexity (lower is better)
+   source Llama-3.2-3B: exact=7.538,  16x w=0=7.991,  16x w=1 slot-enc=8.050,  16x w=1 sel-enc=8.095,  16x w=1 sel-enc+gwf=8.099
+   receiver Llama-3.2-1B: exact=9.343, no prefix=17.456
+     cache | rule                                      rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement         10.595   10.528   10.421   10.248    9.988
+     full-width top-8 map | random                    10.595   10.461   10.220    9.997    9.984
+     16x w=0 top-8 | rank disagreement                11.149   10.988   10.785   10.630   10.161
+     16x w=0 top-8 | random                           11.149   10.921   10.534   10.211   10.222
+     16x w=1 slot-enc top-8 | rank disagreement       11.000   10.843   10.695   10.572   10.126
+     16x w=1 slot-enc top-8 | random                  11.000   10.781   10.430   10.131   10.119
+     16x w=1 sel-enc top-8 | rank disagreement        10.963   10.735   10.581   10.329   10.031
+     16x w=1 sel-enc top-8 | random                   10.963   10.735   10.426   10.102   10.133
+     16x w=1 sel-enc+gwf top-8 | rank disagreement    10.985   10.758   10.589   10.346   10.089
+     16x w=1 sel-enc+gwf top-8 | random               10.985   10.748   10.447   10.102   10.133
+
+-- CNN/DM summary NLL (lower is better)
+   source Llama-3.2-3B: exact=1.680,  16x w=0=1.868,  16x w=1 slot-enc=1.894,  16x w=1 sel-enc=1.907,  16x w=1 sel-enc+gwf=1.908
+   receiver Llama-3.2-1B: exact=1.772, no prefix=3.418
+     cache | rule                                      rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement          2.031    2.004    1.962    1.924    1.850
+     full-width top-8 map | random                     2.031    1.977    1.936    1.892    1.841
+     16x w=0 top-8 | rank disagreement                 2.170    2.114    2.049    1.992    1.885
+     16x w=0 top-8 | random                            2.170    2.082    2.022    1.961    1.881
+     16x w=1 slot-enc top-8 | rank disagreement        2.153    2.099    2.043    1.988    1.879
+     16x w=1 slot-enc top-8 | random                   2.153    2.070    2.014    1.954    1.872
+     16x w=1 sel-enc top-8 | rank disagreement         2.139    2.087    2.024    1.975    1.880
+     16x w=1 sel-enc top-8 | random                    2.139    2.058    2.004    1.945    1.870
+     16x w=1 sel-enc+gwf top-8 | rank disagreement     2.145    2.092    2.028    1.977    1.880
+     16x w=1 sel-enc+gwf top-8 | random                2.145    2.062    2.007    1.946    1.870
+
+== Qwen3-0.6B -> Qwen3-1.7B, Qwen3-4B  (results/raw/exp10_qwen_three_top8.json, NVIDIA L4, torch.bfloat16, 2885s)
+   legacy dead source slots: 0/28 []; SEL-aware dead slots: 0/28
+   global water-filling bit share (exact 16x total): K=47.5%, V=52.5%
+
+-- WikiText-2 perplexity (lower is better)
+   source Qwen3-0.6B: exact=19.244,  16x w=0=19.631,  16x w=1 slot-enc=19.685,  16x w=1 sel-enc=19.585,  16x w=1 sel-enc+gwf=19.606
+   receiver Qwen3-1.7B: exact=15.492, no prefix=29.990
+     cache | rule                                      rho 0  rho 0.1  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement         17.614   16.850   16.054   15.521
+     full-width top-8 map | random                    17.614   16.790   16.001   15.481
+     16x w=0 top-8 | rank disagreement                18.656   17.515   16.326   15.625
+     16x w=0 top-8 | random                           18.656   17.415   16.146   15.540
+     16x w=1 slot-enc top-8 | rank disagreement       18.234   17.278   16.116   15.438
+     16x w=1 slot-enc top-8 | random                  18.234   17.177   16.055   15.501
+     16x w=1 sel-enc top-8 | rank disagreement        18.442   17.271   16.170   15.474
+     16x w=1 sel-enc top-8 | random                   18.442   17.259   16.106   15.517
+     16x w=1 sel-enc+gwf top-8 | rank disagreement    18.503   17.307   16.134   15.538
+     16x w=1 sel-enc+gwf top-8 | random               18.503   17.294   16.103   15.491
+   receiver Qwen3-4B: exact=12.430, no prefix=24.519
+     cache | rule                                      rho 0  rho 0.1  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement         16.163   14.890   13.666   12.974
+     full-width top-8 map | random                    16.163   14.788   13.371   12.669
+     16x w=0 top-8 | rank disagreement                17.227   15.404   13.669   12.908
+     16x w=0 top-8 | random                           17.227   15.285   13.525   12.705
+     16x w=1 slot-enc top-8 | rank disagreement       16.709   15.083   13.598   12.717
+     16x w=1 slot-enc top-8 | random                  16.709   14.991   13.392   12.604
+     16x w=1 sel-enc top-8 | rank disagreement        16.804   15.069   13.449   12.719
+     16x w=1 sel-enc top-8 | random                   16.804   15.024   13.424   12.666
+     16x w=1 sel-enc+gwf top-8 | rank disagreement    16.761   15.058   13.494   12.692
+     16x w=1 sel-enc+gwf top-8 | random               16.761   15.001   13.419   12.656
+
+-- CNN/DM summary NLL (lower is better)
+   source Qwen3-0.6B: exact=2.334,  16x w=0=2.368,  16x w=1 slot-enc=2.387,  16x w=1 sel-enc=2.382,  16x w=1 sel-enc+gwf=2.382
+   receiver Qwen3-1.7B: exact=2.398, no prefix=4.040
+     cache | rule                                      rho 0  rho 0.1  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement          2.714    2.634    2.520    2.465
+     full-width top-8 map | random                     2.714    2.597    2.512    2.475
+     16x w=0 top-8 | rank disagreement                 2.957    2.780    2.549    2.453
+     16x w=0 top-8 | random                            2.957    2.706    2.554    2.493
+     16x w=1 slot-enc top-8 | rank disagreement        2.890    2.731    2.529    2.450
+     16x w=1 slot-enc top-8 | random                   2.890    2.674    2.524    2.478
+     16x w=1 sel-enc top-8 | rank disagreement         2.992    2.793    2.549    2.448
+     16x w=1 sel-enc top-8 | random                    2.992    2.711    2.546    2.484
+     16x w=1 sel-enc+gwf top-8 | rank disagreement     3.010    2.804    2.551    2.454
+     16x w=1 sel-enc+gwf top-8 | random                3.010    2.714    2.546    2.487
+   receiver Qwen3-4B: exact=2.440, no prefix=3.939
+     cache | rule                                      rho 0  rho 0.1  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement          3.074    2.833    2.601    2.527
+     full-width top-8 map | random                     3.074    2.774    2.654    2.570
+     16x w=0 top-8 | rank disagreement                 3.405    3.063    2.651    2.527
+     16x w=0 top-8 | random                            3.405    2.995    2.703    2.591
+     16x w=1 slot-enc top-8 | rank disagreement        3.263    2.970    2.624    2.518
+     16x w=1 slot-enc top-8 | random                   3.263    2.907    2.680    2.578
+     16x w=1 sel-enc top-8 | rank disagreement         3.263    2.952    2.609    2.520
+     16x w=1 sel-enc top-8 | random                    3.263    2.913    2.678    2.582
+     16x w=1 sel-enc+gwf top-8 | rank disagreement     3.274    2.956    2.595    2.514
+     16x w=1 sel-enc+gwf top-8 | random                3.274    2.918    2.676    2.581
+
+== Qwen2.5-1.5B -> Qwen2.5-7B  (results/raw/exp10_qwen25_1.5b_7b.json, NVIDIA L4, torch.bfloat16, 1279s)
+   legacy dead source slots: 0/28 []; SEL-aware dead slots: 0/28
+   global water-filling bit share (exact 16x total): K=41.2%, V=58.8%
+
+-- WikiText-2 perplexity (lower is better)
+   source Qwen2.5-1.5B: exact=8.436,  16x w=0=9.221,  16x w=1 slot-enc=9.409,  16x w=1 sel-enc=9.388,  16x w=1 sel-enc+gwf=9.439
+   receiver Qwen2.5-7B: exact=5.954, no prefix=11.576
+     cache | rule                                      rho 0  rho 0.1  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement          7.395    7.045    6.632    6.330
+     full-width top-8 map | random                     7.395    7.005    6.618    6.288
+     16x w=0 top-8 | rank disagreement                 8.650    8.032    7.213    6.642
+     16x w=0 top-8 | random                            8.650    7.859    7.120    6.622
+     16x w=1 slot-enc top-8 | rank disagreement        9.673    9.017    7.778    7.035
+     16x w=1 slot-enc top-8 | random                   9.673    9.099    8.210    7.365
+     16x w=1 sel-enc top-8 | rank disagreement      1.57e+06 5.02e+05 1.79e+05 7.21e+04
+     16x w=1 sel-enc top-8 | random                 1.57e+06 1.41e+06 1.37e+06 1.32e+06
+     16x w=1 sel-enc+gwf top-8 | rank disagreement  1.61e+06 5.50e+05 2.30e+05 1.05e+05
+     16x w=1 sel-enc+gwf top-8 | random             1.61e+06 1.62e+06 1.42e+06 1.27e+06
+
+-- CNN/DM summary NLL (lower is better)
+   source Qwen2.5-1.5B: exact=1.917,  16x w=0=2.017,  16x w=1 slot-enc=2.081,  16x w=1 sel-enc=2.076,  16x w=1 sel-enc+gwf=2.079
+   receiver Qwen2.5-7B: exact=1.800, no prefix=3.156
+     cache | rule                                      rho 0  rho 0.1  rho 0.3  rho 0.5
+     full-width top-8 map | rank disagreement          2.700    2.502    2.138    1.956
+     full-width top-8 map | random                     2.700    2.356    2.046    1.932
+     16x w=0 top-8 | rank disagreement                 2.994    2.732    2.181    1.983
+     16x w=0 top-8 | random                            2.994    2.692    2.225    2.009
+     16x w=1 slot-enc top-8 | rank disagreement        3.040    2.854    2.360    2.091
+     16x w=1 slot-enc top-8 | random                   3.040    2.917    2.537    2.222
+     16x w=1 sel-enc top-8 | rank disagreement        14.443   13.324   12.263   11.451
+     16x w=1 sel-enc top-8 | random                   14.443   14.336   14.318   14.205
+     16x w=1 sel-enc+gwf top-8 | rank disagreement    13.830   13.098   12.332   11.779
+     16x w=1 sel-enc+gwf top-8 | random               13.830   13.869   13.723   13.642
+

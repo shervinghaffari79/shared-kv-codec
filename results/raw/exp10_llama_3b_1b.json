@@ -1,0 +1,834 @@
+{
+  "ppl": {
+    "exact": {
+      "Llama-3.2-3B": {
+        "ppl": 7.538387551512773
+      },
+      "Llama-3.2-1B": {
+        "ppl": 9.342847174861534
+      }
+    },
+    "no prefix": {
+      "Llama-3.2-1B": {
+        "ppl": 17.455656835852153
+      }
+    },
+    "16x w=0 top-8 | rho 0": {
+      "Llama-3.2-3B": {
+        "ppl": 7.9909587262084205
+      },
+      "Llama-3.2-1B": {
+        "ppl": 11.149128465467673
+      }
+    },
+    "16x w=1 slot-enc top-8 | rho 0": {
+      "Llama-3.2-3B": {
+        "ppl": 8.050247961483988
+      },
+      "Llama-3.2-1B": {
+        "ppl": 10.999813139401947
+      }
+    },
+    "16x w=1 sel-enc top-8 | rho 0": {
+      "Llama-3.2-3B": {
+        "ppl": 8.09528259979193
+      },
+      "Llama-3.2-1B": {
+        "ppl": 10.963182290648
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rho 0": {
+      "Llama-3.2-3B": {
+        "ppl": 8.09880158418099
+      },
+      "Llama-3.2-1B": {
+        "ppl": 10.985137097239233
+      }
+    },
+    "full-width top-8 map | rho 0": {
+      "Llama-3.2-1B": {
+        "ppl": 10.595487051727378
+      }
+    },
+    "full-width top-8 map | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.527623159610465
+      }
+    },
+    "full-width top-8 map | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.420625724323854
+      }
+    },
+    "full-width top-8 map | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.247956469533039
+      }
+    },
+    "full-width top-8 map | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 9.987853460083356
+      }
+    },
+    "full-width top-8 map | random 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.460732188301339
+      }
+    },
+    "full-width top-8 map | random 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.219508581446027
+      }
+    },
+    "full-width top-8 map | random 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 9.997411528782955
+      }
+    },
+    "full-width top-8 map | random 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 9.984339157742959
+      }
+    },
+    "16x w=0 top-8 | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.987692502181673
+      }
+    },
+    "16x w=0 top-8 | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.785103641375011
+      }
+    },
+    "16x w=0 top-8 | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.630398673849125
+      }
+    },
+    "16x w=0 top-8 | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 10.161180726020405
+      }
+    },
+    "16x w=0 top-8 | random 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.920519962602986
+      }
+    },
+    "16x w=0 top-8 | random 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.53400922736298
+      }
+    },
+    "16x w=0 top-8 | random 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.210685015195857
+      }
+    },
+    "16x w=0 top-8 | random 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 10.221755345075085
+      }
+    },
+    "16x w=1 slot-enc top-8 | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.843040059513255
+      }
+    },
+    "16x w=1 slot-enc top-8 | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.695114881056249
+      }
+    },
+    "16x w=1 slot-enc top-8 | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.571822684712254
+      }
+    },
+    "16x w=1 slot-enc top-8 | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 10.125965888164888
+      }
+    },
+    "16x w=1 slot-enc top-8 | random 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.781404946198041
+      }
+    },
+    "16x w=1 slot-enc top-8 | random 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.430082095414505
+      }
+    },
+    "16x w=1 slot-enc top-8 | random 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.131198311204788
+      }
+    },
+    "16x w=1 slot-enc top-8 | random 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 10.118989541322165
+      }
+    },
+    "16x w=1 sel-enc top-8 | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.73521235084182
+      }
+    },
+    "16x w=1 sel-enc top-8 | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.580829747255873
+      }
+    },
+    "16x w=1 sel-enc top-8 | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.328880911171051
+      }
+    },
+    "16x w=1 sel-enc top-8 | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 10.031404476620187
+      }
+    },
+    "16x w=1 sel-enc top-8 | random 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.735099881783254
+      }
+    },
+    "16x w=1 sel-enc top-8 | random 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.426405224681604
+      }
+    },
+    "16x w=1 sel-enc top-8 | random 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.101566445979703
+      }
+    },
+    "16x w=1 sel-enc top-8 | random 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 10.133073820937279
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.75841325274857
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.589385657077987
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.345899906500854
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 10.088591155777594
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | random 0.1": {
+      "Llama-3.2-1B": {
+        "ppl": 10.748148741846565
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | random 0.2": {
+      "Llama-3.2-1B": {
+        "ppl": 10.447150417987164
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | random 0.3": {
+      "Llama-3.2-1B": {
+        "ppl": 10.101627345655094
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | random 0.5": {
+      "Llama-3.2-1B": {
+        "ppl": 10.133092162944815
+      }
+    }
+  },
+  "cnndm": {
+    "exact": {
+      "Llama-3.2-3B": {
+        "ans_nll": 1.6796225481745972,
+        "n": 100
+      },
+      "Llama-3.2-1B": {
+        "ans_nll": 1.7717201580204434,
+        "n": 100
+      }
+    },
+    "no prefix": {
+      "Llama-3.2-1B": {
+        "ans_nll": 3.4179138630113988,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | rho 0": {
+      "Llama-3.2-3B": {
+        "ans_nll": 1.868445695158768,
+        "n": 100
+      },
+      "Llama-3.2-1B": {
+        "ans_nll": 2.1702062769628387,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | rho 0": {
+      "Llama-3.2-3B": {
+        "ans_nll": 1.8940727545402725,
+        "n": 100
+      },
+      "Llama-3.2-1B": {
+        "ans_nll": 2.1533614268899375,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | rho 0": {
+      "Llama-3.2-3B": {
+        "ans_nll": 1.907166772640618,
+        "n": 100
+      },
+      "Llama-3.2-1B": {
+        "ans_nll": 2.139313633548187,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rho 0": {
+      "Llama-3.2-3B": {
+        "ans_nll": 1.9082151415116102,
+        "n": 100
+      },
+      "Llama-3.2-1B": {
+        "ans_nll": 2.144598127392886,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | rho 0": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0312518203194103,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0043981252203285,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9622187448087371,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9238590170399448,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8504551519676247,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | random 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9774120617588629,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | random 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9363655494252443,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | random 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8921897374284564,
+        "n": 100
+      }
+    },
+    "full-width top-8 map | random 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8409714482779203,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.1138050620749826,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0490449343469948,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9917126420708384,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8847410173771277,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | random 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0818416820938266,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | random 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0224123114974626,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | random 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9607929497629653,
+        "n": 100
+      }
+    },
+    "16x w=0 top-8 | random 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8810226424484855,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.098929706678602,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0433191221017113,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9877830075612863,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8789929572862105,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | random 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.070207236520833,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | random 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0144708089131402,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | random 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.953525633014065,
+        "n": 100
+      }
+    },
+    "16x w=1 slot-enc top-8 | random 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.872078769420736,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0867359120407243,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0244241843820636,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.974734704040095,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8801629357698357,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | random 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0579894585201877,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | random 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0042761487016283,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | random 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.944680279438186,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc top-8 | random 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.869788340572703,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rank disagreement 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0918285034783923,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rank disagreement 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0278722031671084,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rank disagreement 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9770203754654736,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | rank disagreement 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8803953579198478,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | random 0.1": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.0617651410213647,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | random 0.2": {
+      "Llama-3.2-1B": {
+        "ans_nll": 2.006819567550056,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | random 0.3": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.9461803476035753,
+        "n": 100
+      }
+    },
+    "16x w=1 sel-enc+gwf top-8 | random 0.5": {
+      "Llama-3.2-1B": {
+        "ans_nll": 1.8700092593361495,
+        "n": 100
+      }
+    }
+  },
+  "_meta": {
+    "stage": "done",
+    "src": "unsloth/Llama-3.2-3B",
+    "tgts": [
+      "unsloth/Llama-3.2-1B"
+    ],
+    "dtype": "torch.float16",
+    "gpu": "NVIDIA L4",
+    "ksel": 8,
+    "rmax": 256,
+    "ratio": 16,
+    "w": 1.0,
+    "rhos": [
+      0.1,
+      0.2,
+      0.3,
+      0.5
+    ],
+    "dead_legacy_slots": [
+      1,
+      3,
+      6,
+      8,
+      10,
+      12,
+      15,
+      17,
+      19,
+      21,
+      24,
+      26
+    ],
+    "dead_sel_slots": [],
+    "gwf_k_share": 0.47494070870535715,
+    "gwf_v_share": 0.5250592912946429,
+    "gwf_slot_bits": {
+      "k_0": 881,
+      "k_1": 951,
+      "k_2": 1034,
+      "k_3": 998,
+      "k_4": 1000,
+      "k_5": 1020,
+      "k_6": 998,
+      "k_7": 985,
+      "k_8": 986,
+      "k_9": 977,
+      "k_10": 976,
+      "k_11": 974,
+      "k_12": 961,
+      "k_13": 977,
+      "k_14": 983,
+      "k_15": 969,
+      "k_16": 976,
+      "k_17": 984,
+      "k_18": 974,
+      "k_19": 967,
+      "k_20": 966,
+      "k_21": 972,
+      "k_22": 973,
+      "k_23": 952,
+      "k_24": 972,
+      "k_25": 965,
+      "k_26": 906,
+      "k_27": 958,
+      "v_0": 1075,
+      "v_1": 1059,
+      "v_2": 1058,
+      "v_3": 1074,
+      "v_4": 1066,
+      "v_5": 1048,
+      "v_6": 1057,
+      "v_7": 1038,
+      "v_8": 1054,
+      "v_9": 1076,
+      "v_10": 1033,
+      "v_11": 1056,
+      "v_12": 1046,
+      "v_13": 1050,
+      "v_14": 1099,
+      "v_15": 1089,
+      "v_16": 1084,
+      "v_17": 1082,
+      "v_18": 1097,
+      "v_19": 1110,
+      "v_20": 1104,
+      "v_21": 1089,
+      "v_22": 1105,
+      "v_23": 1100,
+      "v_24": 1092,
+      "v_25": 1079,
+      "v_26": 1090,
+      "v_27": 1099
+    },
+    "sel": {
+      "Llama-3.2-1B": {
+        "0": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          18
+        ],
+        "1": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          17
+        ],
+        "2": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          17
+        ],
+        "3": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          16
+        ],
+        "4": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "5": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          13
+        ],
+        "6": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13
+        ],
+        "7": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "8": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15
+        ],
+        "9": [
+          7,
+          9,
+          10,
+          11,
+          13,
+          14,
+          15,
+          16
+        ],
+        "10": [
+          7,
+          8,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "11": [
+          14,
+          16,
+          17,
+          18,
+          20,
+          22,
+          24,
+          27
+        ],
+        "12": [
+          14,
+          16,
+          17,
+          18,
+          19,
+          22,
+          23,
+          26
+        ],
+        "13": [
+          16,
+          17,
+          18,
+          19,
+          24,
+          25,
+          26,
+          27
+        ],
+        "14": [
+          14,
+          17,
+          18,
+          19,
+          20,
+          23,
+          26,
+          27
+        ],
+        "15": [
+          16,
+          19,
+          20,
+          21,
+          23,
+          24,
+          26,
+          27
+        ]
+      }
+    },
+    "models": {
+      "Llama-3.2-3B": {
+        "L": 28,
+        "NH": 8,
+        "DH": 128,
+        "HD": 1024
+      },
+      "Llama-3.2-1B": {
+        "L": 16,
+        "NH": 8,
+        "DH": 64,
+        "HD": 512
+      }
+    },
+    "ncal": 48,
+    "neval": 24,
+    "ntask": 100,
+    "seconds": 991.2212944030762
+  }
+}

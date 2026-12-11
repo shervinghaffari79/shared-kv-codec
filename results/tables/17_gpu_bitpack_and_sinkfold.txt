@@ -1,0 +1,92 @@
+== Qwen3-0.6B -> Qwen3-4B  (results/raw/gpu_bitpack_qwen_0.6b_4b_l4.json, NVIDIA L4, torch.bfloat16, T=1024)
+
+-- WikiText-2 perplexity
+  method                           rho   quality   e2e p50  recv p50  recv+1Gbps       bytes
+  exact                             0%    12.430    206.4ms    206.3ms      206.3ms           0
+  cpu_packed16                      0%    16.693    599.4ms    364.0ms      420.5ms   7,311,360
+  cpu_packed16                     10%    15.044    674.8ms    440.5ms      497.0ms   7,311,360
+  cpu_packed16                     30%    13.480    691.5ms    456.0ms      512.6ms   7,311,360
+  cpu_packed16                     50%    12.811    726.5ms    492.0ms      548.5ms   7,311,360
+  gpu_packed16_sinkfold             0%    16.688    217.3ms    111.8ms      168.5ms   7,311,360
+  gpu_packed16_sinkfold            10%    14.934    227.1ms    121.8ms      178.5ms   7,311,360
+  gpu_packed16_sinkfold            30%    13.376    255.9ms    143.8ms      200.4ms   7,311,360
+  gpu_packed16_sinkfold            50%    12.583    306.4ms    200.8ms      257.5ms   7,311,360
+  gpu_packed16_sinkfold_rankdis    30%    13.462    256.6ms    151.2ms      207.9ms   7,311,360
+  full_width_fast                   0%    16.145    634.0ms    173.1ms     1077.6ms 116,981,760
+  full_width_fast                  10%    14.797    642.3ms    182.5ms     1086.9ms 116,981,760
+  full_width_fast                  30%    13.386    669.1ms    207.9ms     1112.2ms 116,981,760
+  full_width_fast                  50%    12.654    727.6ms    265.0ms     1169.3ms 116,981,760
+  Median stage breakdown at rho=30% (ms):
+    cpu_packed16                  : source_prefill=49.1, encode_quantize_pack=165.6, write_fsync=18.4, read=1.9, unpack_h2d_decode=294.7, receiver_sink=58.3, rope_cache_build=10.3, select=8.7, recompute=81.9
+    gpu_packed16_sinkfold         : source_prefill=49.1, encode_quantize_pack=37.3, write_fsync=25.2, read=1.8, unpack_h2d_decode=41.3, rope_cache_build=10.7, select=0.2, recompute=89.6
+    gpu_packed16_sinkfold_rankdis : source_prefill=49.3, encode_quantize_pack=37.3, write_fsync=17.9, read=1.8, unpack_h2d_decode=41.2, rope_cache_build=10.7, select=8.9, recompute=88.5
+    full_width_fast               : source_prefill=49.1, serialize=35.3, write_fsync=376.2, read=31.6, deserialize_h2d_map=73.7, rope_cache_build=9.1, select=0.2, recompute=92.9
+
+-- CNN/DailyMail summary NLL
+  method                           rho   quality   e2e p50  recv p50  recv+1Gbps       bytes
+  exact                             0%     2.440    162.9ms    162.9ms      162.9ms           0
+  cpu_packed16                      0%     3.249    541.8ms    324.9ms      373.3ms   6,239,744
+  cpu_packed16                     10%     2.957    619.9ms    403.8ms      452.2ms   6,239,744
+  cpu_packed16                     30%     2.616    625.5ms    412.6ms      461.0ms   6,239,744
+  cpu_packed16                     50%     2.514    658.9ms    439.6ms      488.0ms   6,239,744
+  gpu_packed16_sinkfold             0%     3.249    209.3ms    106.0ms      154.5ms   6,239,744
+  gpu_packed16_sinkfold            10%     2.899    220.3ms    116.4ms      164.9ms   6,239,744
+  gpu_packed16_sinkfold            30%     2.679    237.4ms    131.9ms      180.5ms   6,239,744
+  gpu_packed16_sinkfold            50%     2.576    267.8ms    161.2ms      209.8ms   6,239,744
+  gpu_packed16_sinkfold_rankdis    30%     2.617    240.5ms    139.8ms      188.3ms   6,239,744
+  full_width_fast                   0%     3.073    557.5ms    152.9ms      926.8ms  99,835,904
+  full_width_fast                  10%     2.773    575.9ms    164.7ms      938.3ms  99,835,904
+  full_width_fast                  30%     2.655    577.0ms    185.9ms      959.1ms  99,835,904
+  full_width_fast                  50%     2.569    606.0ms    214.3ms      988.3ms  99,835,904
+  Median stage breakdown at rho=30% (ms):
+    cpu_packed16                  : source_prefill=48.9, encode_quantize_pack=146.2, write_fsync=16.8, read=1.5, unpack_h2d_decode=256.7, receiver_sink=58.7, rope_cache_build=8.7, select=7.6, recompute=79.6
+    gpu_packed16_sinkfold         : source_prefill=48.9, encode_quantize_pack=32.1, write_fsync=17.2, read=1.4, unpack_h2d_decode=35.6, rope_cache_build=9.1, select=0.2, recompute=86.2
+    gpu_packed16_sinkfold_rankdis : source_prefill=48.8, encode_quantize_pack=32.0, write_fsync=16.3, read=1.4, unpack_h2d_decode=35.7, rope_cache_build=9.1, select=7.7, recompute=86.3
+    full_width_fast               : source_prefill=49.0, serialize=30.5, write_fsync=315.6, read=25.4, deserialize_h2d_map=62.6, rope_cache_build=8.1, select=0.2, recompute=89.8
+
+== Qwen3-4B -> Qwen3-1.7B  (results/raw/gpu_bitpack_qwen_4b_1.7b_l4.json, NVIDIA L4, torch.bfloat16, T=1024)
+
+-- WikiText-2 perplexity
+  method                           rho   quality   e2e p50  recv p50  recv+1Gbps       bytes
+  exact                             0%    15.492     74.7ms     74.7ms       74.7ms           0
+  cpu_packed16                      0%    18.512    858.8ms    417.8ms      490.6ms   9,400,320
+  cpu_packed16                     10%    17.182    917.4ms    476.4ms      549.2ms   9,400,320
+  cpu_packed16                     30%    16.080    917.0ms    478.0ms      550.7ms   9,400,320
+  cpu_packed16                     50%    15.537    918.2ms    478.4ms      551.2ms   9,400,320
+  gpu_packed16_sinkfold             0%    18.486    367.1ms     91.8ms      164.5ms   9,400,320
+  gpu_packed16_sinkfold            10%    17.269    376.6ms     99.7ms      172.5ms   9,400,320
+  gpu_packed16_sinkfold            30%    16.242    384.8ms    100.8ms      173.6ms   9,400,320
+  gpu_packed16_sinkfold            50%    15.554    390.8ms    109.9ms      182.6ms   9,400,320
+  gpu_packed16_sinkfold_rankdis    30%    16.066    383.8ms    107.3ms      180.1ms   9,400,320
+  full_width_fast                   0%    17.391   1062.9ms    235.4ms     1340.5ms 150,405,120
+  full_width_fast                  10%    16.601   1067.8ms    242.8ms     1348.3ms 150,405,120
+  full_width_fast                  30%    16.019   1073.5ms    243.6ms     1349.0ms 150,405,120
+  full_width_fast                  50%    15.496   1077.3ms    249.8ms     1354.7ms 150,405,120
+  Median stage breakdown at rho=30% (ms):
+    cpu_packed16                  : source_prefill=204.4, encode_quantize_pack=213.8, write_fsync=20.9, read=2.5, unpack_h2d_decode=362.9, receiver_sink=45.1, rope_cache_build=7.9, select=6.9, recompute=51.9
+    gpu_packed16_sinkfold         : source_prefill=204.2, encode_quantize_pack=50.0, write_fsync=29.5, read=2.4, unpack_h2d_decode=36.4, rope_cache_build=8.2, select=0.2, recompute=53.4
+    gpu_packed16_sinkfold_rankdis : source_prefill=204.0, encode_quantize_pack=50.0, write_fsync=20.7, read=2.4, unpack_h2d_decode=36.3, rope_cache_build=8.1, select=6.9, recompute=53.3
+    full_width_fast               : source_prefill=204.1, serialize=113.6, write_fsync=498.6, read=97.8, deserialize_h2d_map=73.2, rope_cache_build=7.1, select=0.2, recompute=53.4
+
+-- CNN/DailyMail summary NLL
+  method                           rho   quality   e2e p50  recv p50  recv+1Gbps       bytes
+  exact                             0%     2.398     54.2ms     54.2ms       54.2ms           0
+  cpu_packed16                      0%     3.171    741.3ms    372.4ms      434.4ms   8,022,528
+  cpu_packed16                     10%     2.904    802.6ms    428.0ms      490.2ms   8,022,528
+  cpu_packed16                     30%     2.634    793.5ms    425.8ms      487.9ms   8,022,528
+  cpu_packed16                     50%     2.488    797.7ms    427.4ms      489.5ms   8,022,528
+  gpu_packed16_sinkfold             0%     3.169    322.6ms     86.3ms      148.5ms   8,022,528
+  gpu_packed16_sinkfold            10%     2.853    334.5ms     94.4ms      156.6ms   8,022,528
+  gpu_packed16_sinkfold            30%     2.658    335.7ms     97.4ms      159.6ms   8,022,528
+  gpu_packed16_sinkfold            50%     2.540    326.7ms     96.3ms      158.5ms   8,022,528
+  gpu_packed16_sinkfold_rankdis    30%     2.634    325.2ms    100.8ms      162.9ms   8,022,528
+  full_width_fast                   0%     2.871    857.5ms    194.7ms     1147.0ms 128,360,448
+  full_width_fast                  10%     2.706    865.5ms    203.4ms     1155.5ms 128,360,448
+  full_width_fast                  30%     2.599    862.6ms    202.6ms     1155.3ms 128,360,448
+  full_width_fast                  50%     2.524    866.3ms    206.1ms     1157.0ms 128,360,448
+  Median stage breakdown at rho=30% (ms):
+    cpu_packed16                  : source_prefill=165.0, encode_quantize_pack=186.8, write_fsync=19.9, read=2.1, unpack_h2d_decode=312.6, receiver_sink=45.0, rope_cache_build=6.6, select=5.9, recompute=53.1
+    gpu_packed16_sinkfold         : source_prefill=163.7, encode_quantize_pack=42.5, write_fsync=20.1, read=2.0, unpack_h2d_decode=31.7, rope_cache_build=7.1, select=0.2, recompute=54.1
+    gpu_packed16_sinkfold_rankdis : source_prefill=164.2, encode_quantize_pack=42.5, write_fsync=19.5, read=2.0, unpack_h2d_decode=31.6, rope_cache_build=7.0, select=6.0, recompute=54.1
+    full_width_fast               : source_prefill=163.8, serialize=92.1, write_fsync=412.6, read=74.2, deserialize_h2d_map=63.0, rope_cache_build=6.0, select=0.2, recompute=54.2
+

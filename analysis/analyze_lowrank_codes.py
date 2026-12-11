@@ -29,7 +29,10 @@ def main(lr_path, rc_path):
             for nm, lab in ((f"16x w={w} top-8", f"16x quantized codes, w={w}"), (f"rank-{rmax} fp16 w={w} top-8", f"rank-{rmax} fp16 codes ({hda / rmax:g}x), w={w}"),
                             (f"rank-{req} fp16 w={w} top-8", f"rank-{req} fp16 codes (16x), w={w}")):
                 vals = [gl(f"{nm} | rho 0")] + [gl(f"{nm} | rank disagreement {x:g}") for x in m["rhos"]]
-                print(f"  {lab:40s}" + "".join(f"{v:9.3f}" if v is not None else f"{'':>9s}" for v in vals))
+                print(f"  {lab + ' | rankdis':48s}" + "".join(f"{v:9.3f}" if v is not None else f"{'':>9s}" for v in vals))
+                if any(gl(f"{nm} | random {x:g}") is not None for x in m["rhos"]):
+                    rvals = [gl(f"{nm} | rho 0")] + [gl(f"{nm} | random {x:g}") for x in m["rhos"]]
+                    print(f"  {lab + ' | random':48s}" + "".join(f"{v:9.3f}" if v is not None else f"{'':>9s}" for v in rvals))
         q = gl(f"16x w=1 top-8 | rho 0"); q0 = gr(f"16x w=1 top-8 | rho 0")
         print(f"  check: 16x w=1 at rho 0 here {q:.4f}, main run {q0:.4f}")
     print()

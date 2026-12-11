@@ -1,0 +1,132 @@
+== Qwen3-0.6B -> Qwen3-1.7B  (results/raw/lr_qwen_fwd.json + results/raw/rc_qwen_fwd.json)
+   storage vs the source's fp16 cache: 16x codes 16x, rank-256 fp16 4x, rank-64 fp16 16x; receiver decoder cost: rank-256 8%, rank-64 2%, full-width map 33% of its prefill
+
+-- WikiText-2 perplexity: exact 15.448 (main run 15.448)
+  cache                                       rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  uncompressed, full-width map               17.561   16.733   16.299   15.950   15.449
+  16x quantized codes, w=0 | rankdis                 18.551   17.434   16.720   16.291   15.510
+  16x quantized codes, w=0 | random                  18.551   17.337   16.726   16.106   15.497
+  rank-256 fp16 codes (4x), w=0 | rankdis            18.272   17.241   16.610   16.147   15.518
+  rank-64 fp16 codes (16x), w=0 | rankdis            20.643   18.819   17.507   16.641   15.539
+  rank-64 fp16 codes (16x), w=0 | random             20.643   18.299   17.018   16.143   15.307
+  16x quantized codes, w=1 | rankdis                 18.109   17.024   16.469   16.069   15.442
+  16x quantized codes, w=1 | random                  18.109   17.040   16.562   15.952   15.436
+  rank-256 fp16 codes (4x), w=1 | rankdis            17.877   16.966   16.426   16.022   15.505
+  rank-64 fp16 codes (16x), w=1 | rankdis            19.920   18.164   17.132   16.346   15.367
+  rank-64 fp16 codes (16x), w=1 | random             19.920   17.844   16.695   15.924   15.218
+  check: 16x w=1 at rho 0 here 18.1088, main run 18.1093
+
+-- CNN/DM summary NLL: exact 2.401 (main run 2.401)
+  cache                                       rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  uncompressed, full-width map                2.712    2.597    2.561    2.514    2.466
+  16x quantized codes, w=0 | rankdis                  2.951    2.779    2.644    2.546    2.460
+  16x quantized codes, w=0 | random                   2.951    2.705    2.626    2.554    2.493
+  rank-256 fp16 codes (4x), w=0 | rankdis             2.876    2.741    2.622    2.538    2.445
+  rank-64 fp16 codes (16x), w=0 | rankdis             3.711    3.327    2.968    2.734    2.519
+  rank-64 fp16 codes (16x), w=0 | random              3.711    3.161    2.863    2.693    2.541
+  16x quantized codes, w=1 | rankdis                  2.853    2.710    2.608    2.535    2.458
+  16x quantized codes, w=1 | random                   2.853    2.663    2.601    2.532    2.489
+  rank-256 fp16 codes (4x), w=1 | rankdis             2.814    2.699    2.599    2.533    2.455
+  rank-64 fp16 codes (16x), w=1 | rankdis             3.582    3.220    2.869    2.669    2.495
+  rank-64 fp16 codes (16x), w=1 | random              3.582    3.032    2.779    2.638    2.512
+  check: 16x w=1 at rho 0 here 2.8528, main run 2.8528
+
+== Llama-3.2-1B -> Llama-3.2-3B  (results/raw/lr_llama_fwd.json + results/raw/rc_llama_fwd.json)
+   storage vs the source's fp16 cache: 16x codes 16x, rank-256 fp16 2x, rank-32 fp16 16x; receiver decoder cost: rank-256 4%, rank-32 1%, full-width map 8% of its prefill
+
+-- WikiText-2 perplexity: exact 7.538 (main run 7.538)
+  cache                                       rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  uncompressed, full-width map                8.582    8.295    8.083    7.905    7.752
+  16x quantized codes, w=0 | rankdis                  9.415    8.926    8.502    8.258    7.918
+  16x quantized codes, w=0 | random                   9.415    8.847    8.476    8.186    7.998
+  rank-256 fp16 codes (2x), w=0 | rankdis             8.819    8.476    8.223    8.066    7.809
+  rank-32 fp16 codes (16x), w=0 | rankdis            10.770   10.117    9.646    9.162    8.557
+  rank-32 fp16 codes (16x), w=0 | random             10.770   10.177    9.983    9.410    8.819
+  16x quantized codes, w=1 | rankdis                  9.307    8.890    8.484    8.215    7.906
+  16x quantized codes, w=1 | random                   9.307    8.824    8.509    8.197    8.025
+  rank-256 fp16 codes (2x), w=1 | rankdis             8.764    8.477    8.231    8.046    7.797
+  rank-32 fp16 codes (16x), w=1 | rankdis            10.696   10.065    9.534    9.104    8.483
+  rank-32 fp16 codes (16x), w=1 | random             10.696   10.083    9.888    9.338    8.793
+  check: 16x w=1 at rho 0 here 9.3069, main run 9.3095
+
+-- CNN/DM summary NLL: exact 1.680 (main run 1.680)
+  cache                                       rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  uncompressed, full-width map                2.224    2.075    1.989    1.913    1.818
+  16x quantized codes, w=0 | rankdis                  2.717    2.440    2.222    2.069    1.873
+  16x quantized codes, w=0 | random                   2.717    2.365    2.174    2.049    1.888
+  rank-256 fp16 codes (2x), w=0 | rankdis             2.377    2.225    2.108    2.012    1.859
+  rank-32 fp16 codes (16x), w=0 | rankdis             3.102    2.891    2.597    2.379    2.072
+  rank-32 fp16 codes (16x), w=0 | random              3.102    2.875    2.627    2.390    2.063
+  16x quantized codes, w=1 | rankdis                  2.730    2.432    2.220    2.088    1.883
+  16x quantized codes, w=1 | random                   2.730    2.387    2.189    2.061    1.894
+  rank-256 fp16 codes (2x), w=1 | rankdis             2.350    2.207    2.105    2.014    1.851
+  rank-32 fp16 codes (16x), w=1 | rankdis             3.105    2.913    2.650    2.415    2.068
+  rank-32 fp16 codes (16x), w=1 | random              3.105    2.899    2.659    2.411    2.070
+  check: 16x w=1 at rho 0 here 2.7300, main run 2.7307
+
+== Qwen3-1.7B -> Qwen3-0.6B  (results/raw/lr_qwen_rev.json + results/raw/rc_qwen_rev.json)
+   storage vs the source's fp16 cache: 16x codes 16x, rank-256 fp16 4x, rank-64 fp16 16x; receiver decoder cost: rank-256 27%, rank-64 7%, full-width map 107% of its prefill
+
+-- WikiText-2 perplexity: exact 19.223 (main run 19.223)
+  cache                                       rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  uncompressed, full-width map               21.435   20.763   20.386   20.116   19.535
+  16x quantized codes, w=0 | rankdis                 22.602   21.544   20.867   20.310   19.894
+  16x quantized codes, w=0 | random                  22.602   21.503   20.853   20.564   19.711
+  rank-256 fp16 codes (4x), w=0 | rankdis            22.123   21.168   20.581   20.193   19.720
+  rank-64 fp16 codes (16x), w=0 | rankdis            25.866   23.376   22.088   21.084   20.002
+  rank-64 fp16 codes (16x), w=0 | random             25.866   23.770   22.063   21.270   20.122
+  16x quantized codes, w=1 | rankdis                 21.986   21.168   20.605   20.186   19.802
+  16x quantized codes, w=1 | random                  21.986   21.141   20.587   20.358   19.680
+  rank-256 fp16 codes (4x), w=1 | rankdis            21.625   20.944   20.434   20.113   19.681
+  rank-64 fp16 codes (16x), w=1 | rankdis            24.390   22.583   21.563   20.753   19.947
+  rank-64 fp16 codes (16x), w=1 | random             24.390   22.733   21.425   20.865   19.906
+  check: 16x w=1 at rho 0 here 21.9862, main run 21.9866
+
+-- CNN/DM summary NLL: exact 2.334 (main run 2.334)
+  cache                                       rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  uncompressed, full-width map                2.567    2.515    2.474    2.447    2.391
+  16x quantized codes, w=0 | rankdis                  2.652    2.573    2.526    2.481    2.407
+  16x quantized codes, w=0 | random                   2.652    2.596    2.552    2.524    2.460
+  rank-256 fp16 codes (4x), w=0 | rankdis             2.616    2.549    2.512    2.474    2.396
+  rank-64 fp16 codes (16x), w=0 | rankdis             3.456    3.050    2.763    2.621    2.470
+  rank-64 fp16 codes (16x), w=0 | random              3.456    2.996    2.789    2.682    2.554
+  16x quantized codes, w=1 | rankdis                  2.622    2.551    2.505    2.462    2.395
+  16x quantized codes, w=1 | random                   2.622    2.562    2.519    2.493    2.434
+  rank-256 fp16 codes (4x), w=1 | rankdis             2.597    2.540    2.493    2.456    2.389
+  rank-64 fp16 codes (16x), w=1 | rankdis             3.192    2.900    2.686    2.569    2.433
+  rank-64 fp16 codes (16x), w=1 | random              3.192    2.839    2.688    2.600    2.498
+  check: 16x w=1 at rho 0 here 2.6216, main run 2.6218
+
+== Llama-3.2-3B -> Llama-3.2-1B  (results/raw/lr_llama_rev.json + results/raw/rc_llama_rev.json)
+   storage vs the source's fp16 cache: 16x codes 16x, rank-256 fp16 4x, rank-64 fp16 16x; receiver decoder cost: rank-256 3%, rank-64 1%, full-width map 14% of its prefill
+
+-- WikiText-2 perplexity: exact 9.343 (main run 9.342)
+  cache                                       rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  uncompressed, full-width map               10.595   10.462   10.220    9.998    9.940
+  16x quantized codes, w=0 | rankdis                 11.148   10.987   10.782   10.628   10.159
+  16x quantized codes, w=0 | random                  11.148   10.920   10.534   10.210   10.221
+  rank-256 fp16 codes (4x), w=0 | rankdis            11.026   10.874   10.798   10.525   10.139
+  rank-64 fp16 codes (16x), w=0 | rankdis            12.732   11.956   11.449   11.136   10.483
+  rank-64 fp16 codes (16x), w=0 | random             12.732   12.188   11.641   11.107   10.864
+  16x quantized codes, w=1 | rankdis                 11.000   10.848   10.693   10.572   10.127
+  16x quantized codes, w=1 | random                  11.000   10.782   10.431   10.132   10.118
+  rank-256 fp16 codes (4x), w=1 | rankdis            10.918   10.785   10.712   10.542   10.090
+  rank-64 fp16 codes (16x), w=1 | rankdis            12.446   11.708   11.222   10.974   10.478
+  rank-64 fp16 codes (16x), w=1 | random             12.446   11.993   11.473   10.955   10.800
+  check: 16x w=1 at rho 0 here 11.0004, main run 11.0043
+
+-- CNN/DM summary NLL: exact 1.772 (main run 1.772)
+  cache                                       rho 0  rho 0.1  rho 0.2  rho 0.3  rho 0.5
+  uncompressed, full-width map                2.032    1.978    1.937    1.892    1.841
+  16x quantized codes, w=0 | rankdis                  2.170    2.114    2.049    1.992    1.885
+  16x quantized codes, w=0 | random                   2.170    2.082    2.022    1.961    1.881
+  rank-256 fp16 codes (4x), w=0 | rankdis             2.138    2.091    2.034    1.976    1.874
+  rank-64 fp16 codes (16x), w=0 | rankdis             2.715    2.517    2.353    2.223    2.024
+  rank-64 fp16 codes (16x), w=0 | random              2.715    2.470    2.318    2.194    2.013
+  16x quantized codes, w=1 | rankdis                  2.153    2.099    2.043    1.988    1.880
+  16x quantized codes, w=1 | random                   2.153    2.070    2.014    1.954    1.872
+  rank-256 fp16 codes (4x), w=1 | rankdis             2.125    2.082    2.027    1.978    1.872
+  rank-64 fp16 codes (16x), w=1 | rankdis             2.637    2.467    2.326    2.198    2.011
+  rank-64 fp16 codes (16x), w=1 | random              2.637    2.423    2.286    2.171    1.998
+  check: 16x w=1 at rho 0 here 2.1532, main run 2.1534
+
