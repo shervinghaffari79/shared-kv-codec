@@ -294,9 +294,14 @@ def solve(G, C, lam):
     return None if info.item() else torch.cholesky_solve(C, L)
 
 def stats(X, Y):
+    """Means and covariances; centres X in place (up to 1.6 GB), so callers must not reuse it."""
     mx, my = X.mean(0), Y.mean(0)
-    Xc, Yc = X - mx, Y - my
-    return mx, my, (Xc.T @ Xc) / len(X), (Xc.T @ Yc) / len(X)
+    X -= mx
+    return mx, my, (X.T @ X) / len(X), (X.T @ (Y - my)) / len(X)
+
+def peak(what):
+    if dev == "cuda":
+        log(f"{what}: peak GPU memory {torch.cuda.max_memory_allocated() / 1e9:.1f} GB"); torch.cuda.reset_peak_memory_stats()
 
 NT = P_CAL - SINK                                       # calibration tokens per sequence
 ROWS = {cs: torch.cat([torch.arange(c * NT, (c + 1) * NT) for c in S]).to(dev) for cs, S in CALSETS.items()}
@@ -307,6 +312,8 @@ def ys(l, cs): return YB[l].to(dev).index_select(0, ROWS[cs]).float()
 
 # source layers per target layer: single-layer ridge R^2 on the codes, as in experiment 13
 SEL, MAP, LAM, GAIN = {}, {}, {}, {}
+A.m.to("cpu"); B.m.to("cpu"); free()                    # the fits need the memory
+home = lambda cs: dev if cs == "base" else "cpu"        # maps of the other calibration sets are loaded when used
 
 def head_gain(W, G, Y):
     """Per receiver head: sd of the exact target / sd of its regression estimate, on the calibration tokens."""
@@ -332,7 +339,7 @@ for ki in range(2):
             sel, Y = SEL[(ki, l)], ys(l, cs)
             mx, my, G, C = stats(xs(ZA, sel, cs), Y)
             W = solve(G.double(), C.double(), 1e-3)
-            MAP[("code", cs, ki, l)] = (W.float().half(), (my.double() - mx.double() @ W).float())
+            MAP[("code", cs, ki, l)] = (W.float().half().to(home(cs)), (my.double() - mx.double() @ W).float())
             if ki == 0 and cs == "base": GAIN[("code", l)] = head_gain(W, G, Y)
             X = xs(XA, sel, cs)
             mx, my, G, C = stats(X[~hold], Y[~hold]); errs = []
@@ -342,7 +349,7 @@ for ki in range(2):
             lam = LAMS[int(np.argmin(errs))]; LAM[f"{cs}|{'kv'[ki]}|{l}"] = lam
             mx, my, G, C = stats(X, Y)
             W = solve(G.double(), C.double(), lam)
-            MAP[("raw", cs, ki, l)] = (W.float().half(), (my.double() - mx.double() @ W).float())
+            MAP[("raw", cs, ki, l)] = (W.float().half().to(home(cs)), (my.double() - mx.double() @ W).float())
             if ki == 0 and cs == "base": GAIN[("raw", l)] = head_gain(W, G, Y)
             del X, Y, G, C, W
         log(f"{'KV'[ki]} maps fitted on '{cs}' ({len(CALSETS[cs])} sequences); raw ridge counts",
@@ -356,17 +363,16 @@ GAIN = {h: torch.stack([GAIN[(h, l)] for l in range(LB)]) for h in ("raw", "code
 del _k
 log("K gain that undoes regression shrinkage, mean over heads and layers:", {h: round(g.mean().item(), 3) for h, g in GAIN.items()})
 del actA, actB, codes; free()
-if dev == "cuda": log(f"GPU allocated {torch.cuda.memory_allocated() / 1e9:.1f} GB")
+A.m.to(dev); B.m.to(dev)
+peak("map fitting")
 
 def apply_map(src, how, cs):
     """src: [2LA, T, d] source KV or codes -> (K post-RoPE, V, V flat) of the receiver."""
-    out = []
+    out = torch.empty(2, LB, src.shape[1], B.HD, device=dev)
     for ki in range(2):
-        rows = []
         for l in range(LB):
             W, b = MAP[(how, cs, ki, l)]
-            rows.append(torch.cat([src[ki * LA + s] for s in SEL[(ki, l)]], 1).float() @ W.float() + b)
-        out.append(torch.stack(rows))
+            out[ki, l] = torch.cat([src[ki * LA + s] for s in SEL[(ki, l)]], 1).float() @ W.to(dev).float() + b
     return B.rope(out[0]), B.heads(out[1]), out[1], out[0]
 
 # ================================================================ conditions
@@ -478,8 +484,9 @@ K_re = B.rope(p.kvB[:LB].float())
 dk = (K_re.float() - p.Kx.float()).abs().max().item() / p.Kx.float().abs().max().item()
 r = B.choose(p.Kx, p.Vx, it)
 full = torch.cat([it["pre"], it["q"], it["cands"][0]])
-lg = B.m(full[None].to(dev)).logits[0].float()
-n = len(it["cands"][0]); ref = F.cross_entropy(lg[-n - 1:-1], it["cands"][0].to(dev)).item()
+n = len(it["cands"][0])
+lg = B.m(full[None].to(dev), logits_to_keep=n + 1).logits[0].float()
+ref = F.cross_entropy(lg[-n - 1:-1], it["cands"][0].to(dev)).item()
 log(f"sanity: rebuilt key max rel diff {dk:.1e}; packed answer NLL {r['nll']:.4f} vs plain forward {ref:.4f}")
 rd = B.choose(p.Kx[:, :, HOT], p.Vx[:, :, HOT], it)
 single = []
@@ -520,6 +527,7 @@ for kind in TYPES:
             for v, X in p.probe.items(): PROBE.setdefault(v, []).append(X)
         rows.append(row)
         del p, outA; free()
+        if i == 0: peak(f"first {kind} prompt")
         if i % 6 == 5 or i == NITEM - 1:
             m = lambda c, f: np.mean([f(r["cond"][c]) for r in rows])
             log(f"{kind} {i + 1}/{NITEM}", " ".join(f"{c}:{m(c, lambda r: r['em']):.2f}/{m(c, lambda r: r['pick'] == 0):.2f}/{m(c, lambda r: r['nll']):.2f}"
