@@ -10,7 +10,7 @@ with 3 of 28 layers exact.
 |---|---|---|
 | 1 | Cross-model drafting with verification | stage A: NO-GO on both pairs; stage B not run |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
-| 3 | Store only what the prompt text does not predict | built (experiment 17), run pending; section 3 |
+| 3 | Store only what the prompt text does not predict | NO-GO on Qwen3 0.6B -> 4B; Qwen2.5 running; section 3 |
 
 ## 1. Cross-model drafting with verification
 
@@ -115,3 +115,20 @@ zero) on WikiText-2 and on 8-digit passkeys, at two or more of the three sizes. 
 the gain is credited to the allocation and not to the idea.
 
 **Limit.** The source's embedding table is needed for encoding only. Sizes count the codes, not the shared maps.
+
+**Result, Qwen3 0.6B -> 4B (2026-12-23): NO-GO.** Table: `results/tables/26_remainder_qwen3.txt`. No exact layers:
+
+| Size | WikiText-2 loss recovered, `cur` / `rem` | 8 digits, `cur` / `rem` | `rem - cur` NLL, WikiText-2 | `rem - cur` NLL, 8 digits |
+|---|---|---|---|---|
+| 16x | 61% / 60% | 75% / 75% | +0.005 [+0.001, +0.010] | -0.007 [-0.058, +0.041] |
+| 32x | 57% / 56% | 75% / 77% | +0.001 [-0.003, +0.005] | -0.020 [-0.107, +0.048] |
+| 64x | 50% / 51% | 73% / 71% | -0.003 [-0.006, +0.000] | +0.019 [-0.059, +0.098] |
+
+- The text predicts about half of the source's variance (K 0.48, V 0.47), and leaving it out cut the source's own
+  reconstruction error in a held-out check. That did not carry over to the receiver: its explained variance is the same
+  for both (0.759 / 0.644 against 0.754 / 0.641 at 16x). Likely reason, not tested: the transfer map, not the
+  stored precision, limits quality.
+- Side result: size matters little. The current cache at 64x keeps 50% of the WikiText-2 loss and 73% on 8 digits,
+  against 61% and 75% at 16x.
+- With another document's cache, `rem` still scores 46% on 8 digits (`cur`: 15%), so its passkey score reflects the
+  transferred content less than that of `cur` does.
