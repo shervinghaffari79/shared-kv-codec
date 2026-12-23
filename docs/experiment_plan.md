@@ -45,6 +45,9 @@ The second condition matters because the source model can draft without any cach
 
 **Limits to state.** The exact prefill still runs, so this saves waiting time, not compute.
 
-**Closest work.** RebaseKV (2611.35764): drafts from a stale cache of the same model, replays the drafted tokens on
-the exact cache; no rejection step found in the passages read. VeriCache (2605.17613): lossless output from
-compressed caches; only the abstract was read. To do before claiming novelty: read both in full.
+**Closest work.** VeriCache (2605.17613) drafts from a compressed cache and rejects at the first mismatch; Callo
+(2611.18459) drafts from an invalidated cache during prefill and verifies before committing; RebaseKV (2611.35764)
+replays its draft without rejecting. All draft from the model's own cache in the passages read. The part left for us
+is the source of the draft, another model's cache, so this is an application of the main result, not a headline claim.
+VeriCache reports about 19 accepted tokens for its compressed cache against about 3 for a small draft model
+(Qwen 32B / 1.7B, draft length 30), which supports testing the second go / no-go condition.

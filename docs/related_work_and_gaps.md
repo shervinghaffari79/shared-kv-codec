@@ -75,3 +75,20 @@ New neighbours found:
 - MentorPulse 2608.20927: cross-model latent guidance via gated cross-attention (trained).
 Conclusion: still no paper storing one compressed cache that different-sized models decode training-free.
 Position as the cross-model analogue of BellowsKV / KVTC, built on Heo et al.'s linear transfer.
+
+## Update 2026-12-23: what changed and what is still open
+Based on abstracts and selected passages, not full readings. "Open" = not found in the searches, not proven new.
+
+| Claim or idea | Status | Closest work |
+|---|---|---|
+| Shared low-rank basis with one decoder per model | mostly taken (same architecture, one fixed pair) | Semantic Cache Distillation 2606.07684 |
+| One quantized cache read by several model sizes, no training (D1) | open but narrow | KVTC + Heo et al. |
+| Receiver's text or first layers + another model's compressed cache, closed form | open; parts exist | RidgeFill 2611.09709 (own layers only); 2611.12062 (token identity in trained maps) |
+| Predicting keys before the receiver's normalization | taken | KV-Lingo 2609.32610 |
+| Closed-form maps fail at exact retrieval | taken | KV-Lingo 2609.32610 |
+| Keys matter more than values | taken for one model | RidgeFill 2611.09709; 2610.22016 |
+| Drafting from an approximate cache, checked against the exact one | taken for one model | VeriCache 2605.17613, Callo 2611.18459; RebaseKV 2611.35764 (no rejection) |
+| The same, drafting from another model's cache | open but narrow | as above |
+| Storing only what the prompt text does not predict | open | Wyner-Ziv bounds 2605.25085 (theory, not checked closely) |
+| Two small models' caches for the same text, combined for a larger receiver | open | 2610.22026 (several agents, different texts) |
+| Recomputing strongly attended tokens during generation | crowded | RidgeFill (appendix), ProphetKV 2602.02579 |
