@@ -42,6 +42,24 @@ for path in sys.argv[1:]:
         print("what the receiver answers, first prompts (true passkey -> exact | raw | q16 | q16_digit):")
         show = lambda r, c: "".join(t.replace("\u0120", " ").replace("\u010a", "\\n") for t in r["cond"][c]["pred"]).strip()
         for r in rows[:5]: print(f"  {r['text'][0]} -> " + " | ".join(show(r, c) for c in ("exact", "raw", "q16", "q16_digit") if c in r["cond"]))
+    # A teacher-forced miss can be the receiver opening a quote or bold instead of getting the content wrong
+    FMT = {'"', "**", "*", "'", "`", "not", "a", "the", "an"}
+    clean = lambda t: t.replace("\u0120", "").strip()
+    first = lambda r, c: next((clean(t) for t in r["cond"][c]["pred"] if clean(t)), "")
+    print("\n-- misses whose first answer token is formatting or a filler word (quote, bold, 'not', 'a', 'the') / all misses")
+    cols = [c for c in ("raw", "raw_K", "raw_V", "q16", "q16_K", "q16_V") if all(c in rows[0]["cond"] for rows in d["needle"].values())]
+    print(f"{'':10s}" + "".join(f"{c:>10s}" for c in cols))
+    for kind, rows in d["needle"].items():
+        ms = {c: [first(r, c) in FMT for r in rows if not r["cond"][c]["em"]] for c in cols}
+        print(f"{kind:10s}" + "".join(f"{sum(ms[c])}/{len(ms[c])}".rjust(10) for c in cols))
+    pairs = [(f"{h}_{x}", h) for h in ("raw", "q16") for x in ("Kvar", "Kcal", "digit", "more")] + [("raw_K", "raw_V"), ("q16_K", "q16_V"), ("raw", "raw_wrong"), ("q16", "q16_wrong")]
+    print("\n-- paired NLL differences [95% CI]; negative = first is better")
+    sets = {k: [r["cond"] for r in v] for k, v in d["needle"].items()}
+    sets["wikitext"] = [r["cond"] for r in d["wt2"]]
+    val = lambda x: x["nll"] if isinstance(x, dict) else x
+    for x, y in pairs:
+        cells = [(k, ci([val(c[x]) - val(c[y]) for c in v])) for k, v in sets.items() if v and x in v[0] and y in v[0]]
+        print(f"{x + ' - ' + y:20s}" + "  ".join(f"{k} {e[0]:+.3f} [{e[1]:+.3f}, {e[2]:+.3f}]" for k, e in cells))
     if d["probe"]:
         print("\n-- digit identity in V at the passkey tokens (nearest class mean, chance 10%): mean / best layer")
         for v, r in d["probe"].items():
