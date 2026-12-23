@@ -413,7 +413,7 @@ class Prompt:
                 y = b.expand(T, -1).clone()
                 if WS is not None: y += zz[:, idx] @ WS.float()
                 if WH is not None: y += self.H[:, OFF[m]].float() @ WH.float()
-                if var: y = muP[l] + FAC[l].repeat_interleave(B.DH) * (y - muP[l])
+                if var and k == "k": y = muP[l] + FAC[l].repeat_interleave(B.DH) * (y - muP[l])
                 Y[l] = B.knorm(l, y) if x == "k" else y
             out[k] = Y
         K, V = B.rope(out["k"]), B.heads(out["v"]).clone()
