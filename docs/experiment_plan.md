@@ -8,7 +8,7 @@ with 3 of 28 layers exact.
 
 | # | Test | Status |
 |---|---|---|
-| 1 | Cross-model drafting with verification | stage A built (experiment 16), run pending |
+| 1 | Cross-model drafting with verification | stage A: NO-GO on Qwen3 0.6B -> 4B; Qwen2.5 running |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
 | 3 | Store only what the prompt text does not predict | built (experiment 17), run pending; section 3 |
 
@@ -46,6 +46,13 @@ CNN/DailyMail articles or SQuAD paragraphs fill the document; the question is ab
 for WikiText-2, CNN/DailyMail and SQuAD, 24 each for 5 and 8 digits. One round of drafting, up to 64 tokens. The source
 model drafts from its exact and from its 16x cache. The pre-set decision uses `joint0`; the version with 3 or 4 exact
 layers is reported for information. fp32 check of the verified output: passed on a small CPU model (8 of 8, per draft).
+
+**Result, Qwen3 0.6B -> 4B (2026-12-23): NO-GO.** Table: `results/tables/24_drafting_qwen3.txt`. Median accepted tokens of
+text + 16x cache: 7 on WikiText-2 and 1 on CNN/DailyMail, against the required 8. It does outlast the source model's own
+draft on both (+7.6 [5.2, 10.2] and +2.1 [1.5, 2.9]) and on SQuAD (+3.2 [1.0, 5.5]), but not on passkeys, where the source
+model drafts the full answer from its own 16x cache. On CNN/DailyMail most first differences are in the opening
+format, so that set says little about content. Verified output equals normal decoding in 181 of 192 long and short
+prompts in bf16; the 11 differences have a top-2 logit gap of 0.25 or less.
 
 **Stage B: is it faster? (only if A passes)**
 - Exact prefill and drafting run concurrently on one GPU; report time to first token, time until the first verified
