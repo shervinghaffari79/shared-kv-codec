@@ -33,7 +33,9 @@ def main():
     st_out = st.stdout + st.stderr
     if st.returncode != 0 or "not found" in st_out.lower() or f"[{args.session}]" not in st_out:
         print(f"[detached] creating session {args.session} (--gpu {args.gpu})...", flush=True)
-        cr = run_cli(args.config, ["new", "-s", args.session, "--gpu", args.gpu])
+        cr = run_cli(args.config, ["new", "-s", args.session, "--gpu", args.gpu], check=False)
+        if cr.returncode != 0:   # e.g. "Allocation refused": no capacity, or another session on the account
+            sys.exit("[detached] could not create the session: " + " ".join((cr.stderr + cr.stdout).split())[-400:])
         print(cr.stdout.strip().splitlines()[-1] if cr.stdout.strip() else "READY", flush=True)
 
     remote_py = "/content/_detached_job.py"
