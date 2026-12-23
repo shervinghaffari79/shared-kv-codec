@@ -3,11 +3,13 @@
 Main idea: the receiver already has the prompt text, so a shared cache should carry only what it is missing.
 Best result so far (experiment 15, Qwen3 0.6B -> 4B, T = 4096): text + 16x cache recovers 100% of 5-digit
 passkeys, 75% of 8-digit passkeys and 57% of the WikiText-2 loss, with no receiver layer run exactly.
+Second pair (Qwen2.5 1.5B -> 7B, no key normalization): 79%, 25% and 62% with no exact layer; 98%, 75% and 69%
+with 3 of 28 layers exact.
 
 | # | Test | Status |
 |---|---|---|
 | 1 | Cross-model drafting with verification | planned, specified below |
-| 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | code ready, waiting for an L4 |
+| 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
 
 ## 1. Cross-model drafting with verification
 
@@ -51,3 +53,25 @@ replays its draft without rejecting. All draft from the model's own cache in the
 is the source of the draft, another model's cache, so this is an application of the main result, not a headline claim.
 VeriCache reports about 19 accepted tokens for its compressed cache against about 3 for a small draft model
 (Qwen 32B / 1.7B, draft length 30), which supports testing the second go / no-go condition.
+
+## 2. Receiver without key normalization (done 2026-12-23)
+
+Qwen2.5 1.5B -> 7B, T = 4096, L4. Full table: `results/tables/23_receiver_side_qwen25.txt`.
+Compute is estimated from parameter counts, it is not a latency.
+
+| Cache | Compute | 5 digits (48) | 8 digits (24) | WikiText-2 loss recovered |
+|---|---|---|---|---|
+| 16x cache alone | 1% | 0% | 0% | 40% |
+| text alone | 3% | 0% | 0% | 7% |
+| text + 16x cache | 4% | 79% | 25% | 62% |
+| text + another document's cache | 4% | 15% | 0% | -10% |
+| 3 exact layers alone | 12% | 0% | 0% | 32% |
+| 3 exact layers + 16x cache | 13% | 98% | 75% | 69% |
+| 10 exact layers alone | 37% | 77% | 25% | 66% |
+
+- Combining the two sources beats either one alone on all five sets (paired 95% intervals exclude zero), as on Qwen3.
+- The transfer with no exact layer is weaker than on Qwen3 0.6B -> 4B (79% against 100% on 5 digits).
+- Without key normalization the key length must be restored: 35% -> 79% on 5 digits for text + 16x cache.
+- With 3 exact layers, another document's cache still gives 69% on 5 digits, so part of that score does not come
+  from the transferred content. On 8 digits it gives 4% against 75%.
+- Adding a second previous token does not help (79% and 79%; 25% and 33%, interval on the loss includes zero).
