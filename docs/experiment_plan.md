@@ -8,7 +8,7 @@ with 3 of 28 layers exact.
 
 | # | Test | Status |
 |---|---|---|
-| 1 | Cross-model drafting with verification | stage A: NO-GO on Qwen3 0.6B -> 4B; Qwen2.5 running |
+| 1 | Cross-model drafting with verification | stage A: NO-GO on both pairs; stage B not run |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
 | 3 | Store only what the prompt text does not predict | built (experiment 17), run pending; section 3 |
 
@@ -54,7 +54,15 @@ model drafts the full answer from its own 16x cache. On CNN/DailyMail most first
 format, so that set says little about content. Verified output equals normal decoding in 181 of 192 long and short
 prompts in bf16; the 11 differences have a top-2 logit gap of 0.25 or less.
 
-**Stage B: is it faster? (only if A passes)**
+**Result, Qwen2.5 1.5B -> 7B (2026-12-23): NO-GO.** Table: `results/tables/25_drafting_qwen25.txt`. Median accepted tokens of
+text + 16x cache: 5 on WikiText-2 and 0 on CNN/DailyMail. Against the source model's own draft: +3.7 [1.9, 5.6] on
+WikiText-2, but -1.9 [-2.9, -1.0] on CNN/DailyMail, -0.5 [-3.3, 2.1] on SQuAD, -0.3 [-1.5, 0.6] on 5 digits and
+-2.5 [-3.3, -1.5] on 8 digits. On WikiText-2 the mean (6.6) is close to that of dropped pages (6.0) and of the 16x
+cache alone (6.7), so the transferred content adds little there. With 3 exact layers the medians are 6 and 0, also a
+NO-GO. Verified output equals normal decoding in 184 of 192 prompts in bf16; the 8 differences have a top-2 logit gap
+of 0.125 or less.
+
+**Stage B: is it faster? (only if A passes; it did not, so not run)**
 - Exact prefill and drafting run concurrently on one GPU; report time to first token, time until the first verified
   token, total time and total compute, against a normal prefill and against the source model drafting.
 - Drafted tokens shown before verification may be withdrawn. Report how often that happens.
