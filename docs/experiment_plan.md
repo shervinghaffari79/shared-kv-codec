@@ -8,7 +8,7 @@ with 3 of 28 layers exact.
 
 | # | Test | Status |
 |---|---|---|
-| 1 | Cross-model drafting with verification | planned, specified below |
+| 1 | Cross-model drafting with verification | stage A built (experiment 16), run pending |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
 
 ## 1. Cross-model drafting with verification
@@ -39,6 +39,12 @@ produce exactly the output of a normal run?
 - has a median of at least 8 accepted tokens on WikiText-2 and CNN/DailyMail, and
 - is accepted for longer than the source model's own draft (paired 95% interval above zero).
 The second condition matters because the source model can draft without any cache transfer.
+
+**As built (fixed before the first GPU run).** `experiments/16_cross_model_drafting.py`, both pairs, T = 4096. Several
+CNN/DailyMail articles or SQuAD paragraphs fill the document; the question is about one from the middle. 48 prompts each
+for WikiText-2, CNN/DailyMail and SQuAD, 24 each for 5 and 8 digits. One round of drafting, up to 64 tokens. The source
+model drafts from its exact and from its 16x cache. The pre-set decision uses `joint0`; the version with 3 or 4 exact
+layers is reported for information. fp32 check of the verified output: passed on a small CPU model (8 of 8, per draft).
 
 **Stage B: is it faster? (only if A passes)**
 - Exact prefill and drafting run concurrently on one GPU; report time to first token, time until the first verified
