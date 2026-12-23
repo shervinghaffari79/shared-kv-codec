@@ -14,6 +14,7 @@ with 3 of 28 layers exact.
 | 4 | Combine the caches of two smaller models | built (experiment 18), run pending; section 4 |
 | 5 | Predict each key's length instead of one correction per head | built (experiment 18), run pending; section 4 |
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | built (experiment 18), run pending; section 4 |
+| 7 | Page summaries + text + cache, with measured time | built (experiment 19), run pending; section 5 |
 
 ## 1. Cross-model drafting with verification
 
@@ -171,3 +172,30 @@ receiver layer and need a paired 95% interval of the NLL difference below zero o
 
 **Limits.** Two sources need two prefills of small models: about 0.6 of the receiver's compute for Qwen3 and 0.3 for
 Qwen2.5 by parameter count, so a gain matters only where both caches already exist.
+
+## 5. Page summaries with text + 16x cache (fixed before the first GPU run)
+
+**Question.** Experiment 13 finds the relevant pages from summaries of the small model's cache and recomputes them exactly,
+because the transferred cache could not be read. Text + cache can be read. Does it replace most of that recomputation?
+
+**Method.** Experiment 19, T = 8192, both Qwen pairs. Two 32-token summaries per 64-token page (means of the 16x codes) are
+mapped to receiver keys and scored against the question. Main arms:
+- `rc@25%`: the best 25% of the pages recomputed exactly (experiment 13, the baseline);
+- `J@25%`: the same pages from text + cache, no recompute; `J4@25%` / `J3@25%` with the first 4 or 3 layers run on them;
+- `J+r4@25%`: the 4 best of these pages recomputed, the others from text + cache;
+- `J+r4`: the 4 best pages recomputed, **all** others from text + cache.
+Controls: text alone on the same pages, cache alone, only the 4 best pages, all pages from text + cache, 12.5% instead of 25%.
+
+**Prompts.** 33 WikiText-2, 48 eight-digit, 24 five-digit, and 48 new ones with four vaults and passkeys, one asked for.
+
+**Two changes against experiment 13.** No arm uses anything from a full prefill, and pages for WikiText-2 are chosen by the
+end of the prompt, not by the first tokens of the scored continuation. Numbers are therefore not directly comparable.
+
+**Time.** Wall clock from stored bits and token ids on the GPU to the logits of the first answer token, for every arm
+including the full prefill. The small model's prefill and encoding are timed separately.
+
+**Decisions**, both against `rc@25%`:
+- A, better quality: GO if `J+r4` has a lower WikiText-2 loss (95% interval below zero), at most 0.10 more NLL on 8-digit and
+  on four-vault prompts (upper bound), and is not slower.
+- B, faster: GO if `J+r4@25%` takes at most 70% of the time, with at most 0.02 more NLL on WikiText-2 and 0.10 on the two
+  passkey sets (upper bounds).
