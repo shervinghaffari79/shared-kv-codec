@@ -11,6 +11,9 @@ with 3 of 28 layers exact.
 | 1 | Cross-model drafting with verification | stage A: NO-GO on both pairs; stage B not run |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
 | 3 | Store only what the prompt text does not predict | NO-GO on Qwen3 0.6B -> 4B; Qwen2.5 running; section 3 |
+| 4 | Combine the caches of two smaller models | built (experiment 18), run pending; section 4 |
+| 5 | Predict each key's length instead of one correction per head | built (experiment 18), run pending; section 4 |
+| 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | built (experiment 18), run pending; section 4 |
 
 ## 1. Cross-model drafting with verification
 
@@ -132,3 +135,25 @@ the gain is credited to the allocation and not to the idea.
   against 61% and 75% at 16x.
 - With another document's cache, `rem` still scores 46% on 8 digits (`cur`: 15%), so its passkey score reflects the
   transferred content less than that of `cur` does.
+
+## 4. Two sources, key length, Llama (fixed before the first GPU run)
+
+Experiment 18, T = 4096, 48 WikiText-2, 48 eight-digit, 24 five-digit and 24 name prompts. All decisions use no exact
+receiver layer and need a paired 95% interval of the NLL difference below zero on WikiText-2 **and** on 8-digit passkeys.
+
+| Set | Sources | Receiver | Tests |
+|---|---|---|---|
+| Qwen3 | 0.6B + 1.7B | 4B | two sources |
+| Llama 3.2 | 1B | 3B | key length, text + cache |
+| Qwen2.5 | 0.5B + 1.5B | 7B | two sources, key length |
+
+1. **Two sources.** Do the caches of two smaller models carry more for the receiver than one cache of the same size?
+   Qwen3: both at 32x against each at 16x. Qwen2.5: 16x of the 0.5B plus 28x of the 1.5B, which together are as large
+   as 16x of the 1.5B. The combination reads 16 source layers, so the single caches are also read with 16 (`a16w`,
+   `b16w`). GO only if the combination beats all four single readings.
+2. **Key length.** GO if the predicted length (`_len`) beats the constant per head, for the largest single source at 16x.
+   The true length (`_orc`) shows the most any prediction could give. Qwen3 normalizes keys, so it is left out.
+3. **Llama.** The main result holds there if text + cache beats the text alone and the cache alone.
+
+**Limits.** Two sources need two prefills of small models: about 0.6 of the receiver's compute for Qwen3 and 0.3 for
+Qwen2.5 by parameter count, so a gain matters only where both caches already exist.
