@@ -11,13 +11,13 @@ trap 'for i in 1 2 3; do timeout 120 colab stop -s "$SESSION" && break; sleep 5;
 
 run () {  # remote name, local path, extra JSON fields
   python3 scripts/colab_run_detached.py -s "$SESSION" --gpu "$GPU" -f experiments/15_receiver_side_information.py \
-    --remote-out "/content/$1" --local-out "$2" --env-json "{\"KV_OUT\":\"/content/$1\",\"KV_SRC\":\"$src\",\"KV_TGT\":\"$tgt\",\"KV_DTYPE\":\"bf16\"$3}"
+    --remote-out "/content/$1" --local-out "$2" --env-json "{\"KV_OUT\":\"/content/$1\",\"KV_SRC\":\"$src\",\"KV_TGT\":\"$tgt\",\"KV_DTYPE\":\"bf16\",\"KV_SPLITS\":\"$splits\"$3}"
 }
 
 for pair in ${KV_PAIRS:-qwen3}; do
   case "$pair" in
-    qwen3)  tag=qwen3_0.6b_4b;  src=Qwen/Qwen3-0.6B;   tgt=Qwen/Qwen3-4B ;;
-    qwen25) tag=qwen25_1.5b_7b; src=Qwen/Qwen2.5-1.5B; tgt=Qwen/Qwen2.5-7B ;;
+    qwen3)  tag=qwen3_0.6b_4b;  src=Qwen/Qwen3-0.6B;   tgt=Qwen/Qwen3-4B;   splits=0,4,9,13 ;;
+    qwen25) tag=qwen25_1.5b_7b; src=Qwen/Qwen2.5-1.5B; tgt=Qwen/Qwen2.5-7B; splits=0,3,10 ;;   # about 1/9 and 3/8 of 28 layers
     *) echo "unknown pair $pair"; exit 1 ;;
   esac
   echo "### CHECK $tag $(date -u +%H:%M)"

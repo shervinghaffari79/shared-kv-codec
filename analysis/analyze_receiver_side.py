@@ -18,7 +18,7 @@ for path in sys.argv[1:]:
         if c == "exact": return 1.0
         if c == "drop": return 0.0
         k = int(x.group(1)) if (x := re.search(r"(?:own|joint|S_ex)(\d+)", c)) else 0
-        per = (0 if c.startswith("own") else mac["source"]) + (0 if c.startswith("S") else mac["embed"] if k == 0 else mac["state"])
+        per = (0 if c.startswith("own") else mac["source"]) + (0 if c.startswith("S") else mac["embed"] * (1.5 if "0p2" in c else 1) if k == 0 else mac["state"])
         return k / L + (L - k) / L * per / mac["layer"] + (m["rho"] if "+rc" in c else 0)
 
     print("\nexplained variance of the receiver's K / V (mean over the predicted layers, on the calibration text)")
@@ -38,8 +38,9 @@ for path in sys.argv[1:]:
     sp = m["splits"]; rc = sorted({x.group(1) for c in names if (x := re.match(r"joint(\d+)\+rc", c))})
     pairs = [("S", "S_post"), ("S_var", "S_post")] + [x for k in sp for x in ((f"joint{k}", f"own{k}"), (f"joint{k}", f"S_ex{k}" if k else "S"), (f"joint{k}", f"joint{k}_wrong"))]
     pairs += [("S+rc10_surp2", "S+rc10_rand"), ("S+rc10_surp2", "S+rc10_surp")] + [x for k in rc for x in ((f"joint{k}+rc10_surp2", f"joint{k}+rc10_rand"), (f"joint{k}+rc10_surp2", f"own{k}+rc10_surp2"))]
+    pairs += [("joint0p2", "joint0"), ("S", "S_plain")] + [(f"{n}{k}", f"{n}{k}_plain") for k in sp for n in ("own", "joint")]
     top = max(sp)                                        # few exact layers with the other model's cache vs many without it
-    pairs += [(f"joint{k}", f"own{top}") for k in sp if k < top] + [(f"{n}+rc10_surp", f"{n}+rc10_rand") for n in ["S"] + [f"joint{k}" for k in rc]]
+    pairs += [(f"joint{k}", f"own{top}") for k in ["0p2"] + sp if k != top] + [(f"{n}+rc10_surp", f"{n}+rc10_rand") for n in ["S"] + [f"joint{k}" for k in rc]]
     pairs += [(f"joint{k}+rc10_surp", f"own{top}") for k in rc]
     for a, b in pairs:
         if a not in names or b not in names: continue

@@ -10,8 +10,12 @@ other model then only has to supply what those do not predict. All maps are clos
   joint{m} from both. The question: how many exact layers does the other model's cache save?
   S_ex{m}  m exact layers, then S: separates "exact early layers" from "used as predictors"
 
-Keys are predicted before the receiver's key normalization and passed through it, which restores their length;
-S_post predicts them after it (experiments 02-14) and S_var also restores their variance. `+rc10_*` recomputes 10% of
+  joint0p2 the embeddings of two previous tokens instead of one, and the source
+
+Regression shrinks keys, so their length is restored. Receivers with a key normalization (Qwen3): keys are predicted
+before it and passed through it; S_post predicts them after it (experiments 02-14) and S_var also restores their
+variance. Receivers without one (Qwen2.5, Llama): each head's deviations from its mean key are scaled to the variance
+seen in calibration; *_plain rows skip that. `+rc10_*` recomputes 10% of
 the middle tokens exactly on top: at random, by the source model's surprisal (free: the source has read the text), or
 by surprisal with each chosen token's successor (the key after a token is what an induction head matches).
 Controls: `joint{m}_wrong` pairs the receiver's state with the cache of another document.
@@ -278,54 +282,60 @@ codA = Codec(_a, A); R = codA.E.shape[-1]
 del _a; free()
 
 # ================================================================ closed-form maps
-# Receiver-side features: one block per split, standardized. Block 0 holds the embeddings of the current and previous token.
-DIMS = {m: (2 * HB if m == 0 else HB) for m in SPLITS}
-OFF = {}; _o = 0
-for m in SPLITS: OFF[m] = slice(_o, _o + DIMS[m]); _o += DIMS[m]
+# Receiver-side features, standardized: embeddings of the current and the two previous tokens, then the state at each split.
+BLOCKS, LAY, _o = {}, {}, 3 * HB                         # block name -> columns, number of exact layers
+for m in SPLITS:
+    if m == 0: BLOCKS["0"], BLOCKS["0p2"], LAY["0"], LAY["0p2"] = slice(0, 2 * HB), slice(0, 3 * HB), 0, 0
+    else: BLOCKS[str(m)], LAY[str(m)] = slice(_o, _o + HB), m; _o += HB
 NHF, NZ, NY = _o, LA * R, LB * B.HD
+KINDS = "kvp" if B.normed else "kv"                      # k: K before normalization, v: V, p: K after normalization
 
 def hfeat(ids, states):
     e = B.m.model.embed_tokens(ids.to(dev)).float()
-    blocks = [torch.cat([e, torch.cat([e[:1], e[:-1]])], 1) if m == 0 else states[m].float() for m in SPLITS]
-    return torch.cat(blocks, 1)                          # [T, NHF]
+    return torch.cat([e, torch.cat([e[:1], e[:-1]]), torch.cat([e[:1], e[:1], e[:-2]])] + [states[m].float() for m in SPLITS if m > 0], 1)
 
 flat = lambda x: x.transpose(0, 1).flatten(1).float()    # [L, T, d] -> [T, L * d]
 Z0 = lambda n1, n2: torch.zeros(n1, n2, device=dev)
+# The source encodes everything first, so that it does not share the GPU with the receiver and the covariances.
+codes = [codA.quant(codA.encode(A.run(ids)[0]))[:, SINK:].half().cpu() for ids in cal_ids]
+A.m.to("cpu"); free()
+log(f"source codes ready, {sum(x.numel() for x in codes) * 2 / 1e9:.1f} GB in host memory")
 GHH, GZH, GZZ = Z0(NHF, NHF), {k: Z0(NZ, NHF) for k in "kv"}, {k: Z0(NZ, NZ) for k in "kv"}
-CH, CZ = {k: Z0(NHF, NY) for k in "kv"}, {k: Z0(NZ, NY) for k in "kvp"}      # k: pre-norm K, v: V, p: post-norm K
+CH, CZ = {k: Z0(NHF, NY) for k in "kv"}, {k: Z0(NZ, NY) for k in KINDS}
 SUM, YY, SH, n_tok = {}, {}, None, 0
 
 for c, ids in enumerate(cal_ids):
-    kvA = A.run(ids)[0]
     kvB, kpre, st, _ = B.run(ids)
-    Z = codA.quant(codA.encode(kvA))[:, SINK:]
+    Z = codes[c].to(dev)
     D = {"h": hfeat(ids, st)[SINK:], "zk": flat(Z[:LA]), "zv": flat(Z[LA:]),
-         "k": flat(kpre[:, SINK:]), "p": flat(kvB[:LB, SINK:]), "v": flat(kvB[LB:, SINK:])}
+         "k": flat(kpre[:, SINK:]), "v": flat(kvB[LB:, SINK:])}
+    if B.normed: D["p"] = flat(kvB[:LB, SINK:])
     if SH is None:                                       # constant shift (and scale for h) from the first sequence
         SH = {x: d.mean(0) for x, d in D.items()}; SDH = D["h"].std(0).clamp_min(1e-3)
         SUM = {x: torch.zeros(d.shape[1], dtype=torch.float64, device=dev) for x, d in D.items()}
-        YY = {x: torch.zeros(NY, dtype=torch.float64, device=dev) for x in "kpv"}
+        YY = {x: torch.zeros(NY, dtype=torch.float64, device=dev) for x in KINDS}
     for x in D: D[x] -= SH[x]
     D["h"] /= SDH
     for x, d in D.items(): SUM[x] += d.sum(0).double()
-    for x in "kpv": YY[x] += D[x].pow(2).sum(0).double()
+    for x in KINDS: YY[x] += D[x].pow(2).sum(0).double()
     n_tok += len(D["h"])
-    GHH += D["h"].T @ D["h"]
+    GHH.addmm_(D["h"].T, D["h"])                         # in place: a temporary of this size would not fit next to a 7B model
     for k in "kv":
         z = D["z" + k]
-        GZH[k] += z.T @ D["h"]; GZZ[k] += z.T @ z; CH[k] += D["h"].T @ D[k]; CZ[k] += z.T @ D[k]
-    CZ["p"] += D["zk"].T @ D["p"]
-    del D, Z, kvA, kvB, kpre, st
+        GZH[k].addmm_(z.T, D["h"]); GZZ[k].addmm_(z.T, z); CH[k].addmm_(D["h"].T, D[k]); CZ[k].addmm_(z.T, D[k])
+    if B.normed: CZ["p"].addmm_(D["zk"].T, D["p"])
+    codes[c] = None
+    del D, Z, z, kvB, kpre, st
     if c % 50 == 49: log(f"calibration {c + 1}/{NCAL}")
 peak("calibration")
-A.m.to("cpu"); B.m.to("cpu"); free()
+B.m.to("cpu"); free()
 
 MU = {x: s / n_tok for x, s in SUM.items()}
 def cov_(M_, a, b): M_ /= n_tok; M_ -= torch.outer(MU[a], MU[b]).float(); return M_
 cov_(GHH, "h", "h")
 for k in "kv": cov_(GZH[k], "z" + k, "h"); cov_(GZZ[k], "z" + k, "z" + k); cov_(CH[k], "h", k); cov_(CZ[k], "z" + k, k)
-cov_(CZ["p"], "zk", "p")
-VAR = {x: (YY[x] / n_tok - MU[x] ** 2).view(LB, B.HD) for x in "kpv"}
+if B.normed: cov_(CZ["p"], "zk", "p")
+VAR = {x: (YY[x] / n_tok - MU[x] ** 2).view(LB, B.HD) for x in KINDS}
 
 def chol(G):
     G = G.double(); G.diagonal().add_(LAM * G.diagonal().mean())
@@ -340,17 +350,22 @@ for k in "kv":
         r2 = [(Cl[src(s)] * torch.cholesky_solve(Cl[src(s)], fac[s])).sum().item() for s in range(LA)]
         SEL[(k, l)] = torch.cat([torch.arange(LA * R)[src(s)] for s in sorted(np.argsort(r2)[-min(KSEL, LA):].tolist())]).to(dev)
 
-MAP, R2 = {}, {}
-def store(name, x, l, idx, m, WS, WH):
-    """x: target; idx: code columns or None; m: split of the receiver-side block or None."""
-    yl = slice(l * B.HD, (l + 1) * B.HD); z = "z" + ("k" if x == "p" else x)
-    b = MU[x][yl] + SH[x][yl]; ev = 0.0
-    if WS is not None: b = b - MU[z][idx] @ WS; ev += (WS * CZ[x][:, yl][idx].double()).sum().item()
-    if WH is not None: b = b - MU["h"][OFF[m]] @ WH; ev += (WH * CH[x][OFF[m], yl].double()).sum().item()
-    MAP[(name, x, l)] = (None if WS is None else WS.half(), None if WH is None else WH.half(), b.float(), idx, m)
-    R2.setdefault(name, {}).setdefault(x, []).append(round(ev / VAR[x][l].sum().item(), 4))
+MAP, R2, GAIN = {}, {}, {}
+MAPDEV = "cpu" if sum(x.numel() * x.element_size() for x in B.m.parameters()) > 12e9 else dev   # next to a 7B model they do not fit
 
-for x, k in (("k", "k"), ("p", "k"), ("v", "v")):       # source only
+def store(name, x, l, idx, blk, WS, WH):
+    """x: target; idx: code columns or None; blk: receiver-side block or None."""
+    yl = slice(l * B.HD, (l + 1) * B.HD); z = "z" + ("k" if x == "p" else x)
+    b = MU[x][yl] + SH[x][yl]; ev = torch.zeros(B.HD, dtype=torch.float64, device=dev)
+    if WS is not None: b = b - MU[z][idx] @ WS; ev += (WS * CZ[x][:, yl][idx].double()).sum(0)
+    if WH is not None: b = b - MU["h"][BLOCKS[blk]] @ WH; ev += (WH * CH[x][BLOCKS[blk], yl].double()).sum(0)
+    keep = lambda W: None if W is None else W.half().to(MAPDEV)
+    MAP[(name, x, l)] = (keep(WS), keep(WH), b.float(), idx, blk)
+    R2.setdefault(name, {}).setdefault(x, []).append(round((ev.sum() / VAR[x][l].sum()).item(), 4))
+    if x == "k":                                         # sd of the exact key over sd of its estimate, per head
+        GAIN[(name, l)] = (VAR[x][l].view(B.NH, B.DH).sum(1) / ev.view(B.NH, B.DH).sum(1).clamp_min(1e-9)).sqrt().clamp_max(3.0).float()
+
+for x, k in [("k", "k"), ("v", "v")] + ([("p", "k")] if B.normed else []):   # source only
     for l in range(LB):
         idx = SEL[(k, l)]
         WS = torch.cholesky_solve(CZ[x][:, l * B.HD:(l + 1) * B.HD][idx].double(), chol(GZZ[k][idx][:, idx]))
@@ -358,23 +373,24 @@ for x, k in (("k", "k"), ("p", "k"), ("v", "v")):       # source only
         if x == "p":
             est = (WS * (GZZ[k][idx][:, idx].double() @ WS)).sum(0).view(B.NH, B.DH).sum(1)
             FAC[l] = (VAR["p"][l].view(B.NH, B.DH).sum(1) / est).sqrt().float()
-for m in SPLITS:                                         # receiver only, and both (block elimination of the shared part)
-    LH = chol(GHH[OFF[m], OFF[m]])
+for blk, cols in BLOCKS.items():                         # receiver only, and both (block elimination of the shared part)
+    m, LH = LAY[blk], chol(GHH[cols, cols])
     for k in "kv":
-        P = torch.cholesky_solve(GZH[k][:, OFF[m]].T.double(), LH)                 # G_HH^-1 G_HZ
-        Sc = GZZ[k].double() - GZH[k][:, OFF[m]].double() @ P
+        P = torch.cholesky_solve(GZH[k][:, cols].T.double(), LH)                   # G_HH^-1 G_HZ
+        Sc = GZZ[k].double() - GZH[k][:, cols].double() @ P
         ridge = LAM * GZZ[k].diagonal().double().mean()
         for l in range(m, LB):
             yl, idx = slice(l * B.HD, (l + 1) * B.HD), SEL[(k, l)]
-            PY = torch.cholesky_solve(CH[k][OFF[m], yl].double(), LH)
-            store(f"own{m}", k, l, None, m, None, PY)
+            PY = torch.cholesky_solve(CH[k][cols, yl].double(), LH)
+            if blk != "0p2": store(f"own{blk}", k, l, None, blk, None, PY)
             S2 = Sc[idx][:, idx]; S2.diagonal().add_(ridge)
-            WS = torch.cholesky_solve(CZ[k][:, yl][idx].double() - P[:, idx].T @ CH[k][OFF[m], yl].double(), torch.linalg.cholesky(S2))
-            store(f"joint{m}", k, l, idx, m, WS, PY - P[:, idx] @ WS)
+            WS = torch.cholesky_solve(CZ[k][:, yl][idx].double() - P[:, idx].T @ CH[k][cols, yl].double(), torch.linalg.cholesky(S2))
+            store(f"joint{blk}", k, l, idx, blk, WS, PY - P[:, idx] @ WS)
         del P, Sc
-    log(f"split {m}: explained variance over layers >= {m}, K / V: " + ", ".join(
-        f"{n} {np.mean(R2[n]['k'][-(LB - m):]):.3f} / {np.mean(R2[n]['v'][-(LB - m):]):.3f}" for n in ("S", f"own{m}", f"joint{m}")))
-muP = (MU["p"] + SH["p"]).float().view(LB, B.HD)
+    log(f"block {blk}: explained variance over layers >= {m}, K / V: " + ", ".join(
+        f"{n} {np.mean(R2[n]['k'][-(LB - m):]):.3f} / {np.mean(R2[n]['v'][-(LB - m):]):.3f}" for n in ("S", f"own{blk}", f"joint{blk}") if n in R2))
+muP = {x: (MU[x] + SH[x]).float().view(LB, B.HD) for x in KINDS if x != "v"}
+log("key gain, mean over heads and layers:", {n: round(torch.stack([g for (a_, _), g in GAIN.items() if a_ == n]).mean().item(), 3) for n in R2})
 SH, SDH = {x: v.float() for x, v in SH.items()}, SDH.float()
 del GHH, GZH, GZZ, CH, CZ, LH, S2; free()
 peak("fitting")
@@ -400,8 +416,10 @@ class Prompt:
         self.Kx, self.Vx = torch.cat(K), torch.cat(V)
         self.H = ((hfeat(ids, st) - SH["h"]) / SDH).half()
 
-    def predict(self, name, exact_until=0, post=False, var=False, Z=None):
-        """Cache of the receiver: layers below exact_until are exact, the others come from the maps `name`."""
+    def predict(self, name, exact_until=0, post=False, var=None, Z=None):
+        """Cache of the receiver: layers below exact_until are exact, the others come from the maps `name`.
+        var restores the variance of the keys; by default only where no key normalization restores their length."""
+        var = (not B.normed) if var is None else var
         Z = self.Z if Z is None else Z
         out = {}
         for k in "kv":
@@ -409,11 +427,11 @@ class Prompt:
             zz = (flat(Z[:LA] if k == "k" else Z[LA:]) - SH["z" + k]) if name[0] in "Sj" else None
             Y = torch.zeros(LB, T, B.HD, device=dev, dtype=DT)
             for l in range(exact_until, LB):
-                WS, WH, b, idx, m = MAP[(name, x, l)]
+                WS, WH, b, idx, blk = MAP[(name, x, l)]
                 y = b.expand(T, -1).clone()
-                if WS is not None: y += zz[:, idx] @ WS.float()
-                if WH is not None: y += self.H[:, OFF[m]].float() @ WH.float()
-                if var and k == "k": y = muP[l] + FAC[l].repeat_interleave(B.DH) * (y - muP[l])
+                if WS is not None: y += zz[:, idx] @ WS.to(dev).float()
+                if WH is not None: y += self.H[:, BLOCKS[blk]].float() @ WH.to(dev).float()
+                if var and k == "k": y = muP[x][l] + (FAC[l] if post else GAIN[(name, l)]).repeat_interleave(B.DH) * (y - muP[x][l])
                 Y[l] = B.knorm(l, y) if x == "k" else y
             out[k] = Y
         K, V = B.rope(out["k"]), B.heads(out["v"]).clone()
@@ -443,21 +461,25 @@ class Prompt:
 def conditions(p):
     yield "exact", p.Kx, p.Vx
     yield "drop", p.Kx[:, :, HOT], p.Vx[:, :, HOT]
-    yield ("S_post", *p.predict("S", post=True))
-    yield ("S_var", *p.predict("S", post=True, var=True))
+    if B.normed:
+        yield ("S_post", *p.predict("S", post=True))
+        yield ("S_var", *p.predict("S", post=True, var=True))
+    else: yield ("S_plain", *p.predict("S", var=False))
     base = {"S": p.predict("S")}
     yield ("S", *base["S"])
-    for m in SPLITS:
+    for blk, m in LAY.items():
         if m > 0: yield (f"S_ex{m}", *p.predict("S", m))
-        for n in (f"own{m}", f"joint{m}"):
+        for n in (f"own{blk}", f"joint{blk}"):
+            if n not in R2: continue
             r = p.predict(n, m)
-            if m == M_RC: base[n] = r
+            if blk == RC: base[n] = r
             yield (n, *r)
-        yield (f"joint{m}_wrong", *p.predict(f"joint{m}", m, Z=p.Zw))
-    for n, rules in (("S", ("rand", "surp", "surp2")), (f"own{M_RC}", ("surp2",)), (f"joint{M_RC}", ("rand", "surp", "surp2"))):
+            if not B.normed: yield (f"{n}_plain", *p.predict(n, m, var=False))
+        yield (f"joint{blk}_wrong", *p.predict(f"joint{blk}", m, Z=p.Zw))
+    for n, rules in (("S", ("rand", "surp", "surp2")), (f"own{RC}", ("surp2",)), (f"joint{RC}", ("rand", "surp", "surp2"))):
         for rule in rules: yield (f"{n}+rc10_{rule}", *p.recompute(*base[n], rule))
 
-M_RC = SPLITS[min(1, len(SPLITS) - 1)]                   # split used for the recompute rows
+RC = str(SPLITS[min(1, len(SPLITS) - 1)])                # block used for the recompute rows
 
 # ================================================================ sanity
 it = ITEMS["digits"][0]
@@ -479,7 +501,7 @@ RES = {"meta": dict(src=SRC, tgt=TGT, dtype=str(DT), T=T, ncal=NCAL, ncal_tokens
                     gpu=torch.cuda.get_device_name(0) if dev == "cuda" else "cpu", torch=torch.__version__, r2=R2,
                     macs=dict(source=KSEL * R * B.HD * 2, state=HB * B.HD * 2, embed=2 * HB * B.HD * 2,
                               layer=sum(x.numel() for x in B.m.model.layers[0].parameters())),
-                    key_gain=round(torch.stack(list(FAC.values())).mean().item(), 4)),
+                    key_gain={n: round(torch.stack([g for (a_, _), g in GAIN.items() if a_ == n]).mean().item(), 4) for n in R2}),
        "needle": {}, "wt2": []}
 
 def save(final=False):
