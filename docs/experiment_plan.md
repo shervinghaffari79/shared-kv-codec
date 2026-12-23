@@ -10,6 +10,7 @@ with 3 of 28 layers exact.
 |---|---|---|
 | 1 | Cross-model drafting with verification | stage A built (experiment 16), run pending |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
+| 3 | Store only what the prompt text does not predict | built (experiment 17), run pending; section 3 |
 
 ## 1. Cross-model drafting with verification
 
@@ -81,3 +82,21 @@ Compute is estimated from parameter counts, it is not a latency.
 - With 3 exact layers, another document's cache still gives 69% on 5 digits, so part of that score does not come
   from the transferred content. On 8 digits it gives 4% against 75%.
 - Adding a second previous token does not help (79% and 79%; 25% and 33%, interval on the loss includes zero).
+
+## 3. Store only what the prompt text does not predict (fixed before the first GPU run)
+
+**Question.** At the same stored size, is a cache that leaves out what the text already predicts better than the current one?
+
+**Method.** The encoder predicts the source's K, V from the source's own embeddings of the current and previous token
+(closed-form ridge) and codes only the remainder. It does not know the receiver. The receiver combines the codes with
+its own embeddings. Sizes 16x, 32x, 64x; both pairs; 48 WikiText-2, 48 eight-digit, 24 five-digit and 24 name prompts.
+
+**Arms.** `cur`: the current cache. `full`: same content, but bits shared between layers and source layers chosen by what
+they add to the text. `rem`: as `full`, storing only the remainder. `rem - full` isolates the idea; without it a gain
+could come from the better bit allocation alone.
+
+**Decision.** GO if, with no exact receiver layer, `rem` has a lower loss than `cur` at the same size (95% interval below
+zero) on WikiText-2 and on 8-digit passkeys, at two or more of the three sizes. If `rem - full` is not clearly below zero,
+the gain is credited to the allocation and not to the idea.
+
+**Limit.** The source's embedding table is needed for encoding only. Sizes count the codes, not the shared maps.
