@@ -31,10 +31,16 @@ for path in sys.argv[1:]:
     for c in names:
         print(f"{c:24s}{cost(c):8.0%}" + "".join(f"{np.mean([x[c]['em'] for x in v]):8.0%}{np.mean([x[c]['pick'] == 0 for x in v]):6.0%}{np.mean([x[c]['nll'] for x in v]):8.2f}" for v in sets.values())
               + f"{math.exp(np.mean([x[c] for x in wt])):16.2f}")
+    nl = lambda c: np.mean([x[c] for x in wt])
+    print("\nshare of the WikiText loss from dropping the pages that each cache recovers (exact = 100%)")
+    print("  " + "  ".join(f"{c} {(nl('drop') - nl(c)) / (nl('drop') - nl('exact')):.0%}" for c in names if c not in ("exact", "drop")))
     print("\npaired NLL differences [95% CI]; negative = first is better")
     sp = m["splits"]; rc = sorted({x.group(1) for c in names if (x := re.match(r"joint(\d+)\+rc", c))})
     pairs = [("S", "S_post"), ("S_var", "S_post")] + [x for k in sp for x in ((f"joint{k}", f"own{k}"), (f"joint{k}", f"S_ex{k}" if k else "S"), (f"joint{k}", f"joint{k}_wrong"))]
     pairs += [("S+rc10_surp2", "S+rc10_rand"), ("S+rc10_surp2", "S+rc10_surp")] + [x for k in rc for x in ((f"joint{k}+rc10_surp2", f"joint{k}+rc10_rand"), (f"joint{k}+rc10_surp2", f"own{k}+rc10_surp2"))]
+    top = max(sp)                                        # few exact layers with the other model's cache vs many without it
+    pairs += [(f"joint{k}", f"own{top}") for k in sp if k < top] + [(f"{n}+rc10_surp", f"{n}+rc10_rand") for n in ["S"] + [f"joint{k}" for k in rc]]
+    pairs += [(f"joint{k}+rc10_surp", f"own{top}") for k in rc]
     for a, b in pairs:
         if a not in names or b not in names: continue
         cells = [f"{k} {ci([x[a]['nll'] - x[b]['nll'] for x in v])}" for k, v in sets.items()] + [f"wikitext {ci([x[a] - x[b] for x in wt])}"]
