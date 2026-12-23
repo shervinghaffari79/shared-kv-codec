@@ -10,7 +10,7 @@ with 3 of 28 layers exact.
 |---|---|---|
 | 1 | Cross-model drafting with verification | stage A: NO-GO on both pairs; stage B not run |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
-| 3 | Store only what the prompt text does not predict | NO-GO on Qwen3 0.6B -> 4B; Qwen2.5 running; section 3 |
+| 3 | Store only what the prompt text does not predict | NO-GO on both pairs; section 3 |
 | 4 | Combine the caches of two smaller models | built (experiment 18), run pending; section 4 |
 | 5 | Predict each key's length instead of one correction per head | built (experiment 18), run pending; section 4 |
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | built (experiment 18), run pending; section 4 |
@@ -129,12 +129,26 @@ the gain is credited to the allocation and not to the idea.
 
 - The text predicts about half of the source's variance (K 0.48, V 0.47), and leaving it out cut the source's own
   reconstruction error in a held-out check. That did not carry over to the receiver: its explained variance is the same
-  for both (0.759 / 0.644 against 0.754 / 0.641 at 16x). Likely reason, not tested: the transfer map, not the
-  stored precision, limits quality.
-- Side result: size matters little. The current cache at 64x keeps 50% of the WikiText-2 loss and 73% on 8 digits,
+  for both (0.759 / 0.644 against 0.754 / 0.641 at 16x). On this pair the transfer map, not the stored precision,
+  seems to limit quality; not tested directly, and not true for Qwen2.5 below.
+- Side result, this pair only: size matters little. The current cache at 64x keeps 50% of the WikiText-2 loss and 73% on 8 digits,
   against 61% and 75% at 16x.
 - With another document's cache, `rem` still scores 46% on 8 digits (`cur`: 15%), so its passkey score reflects the
   transferred content less than that of `cur` does.
+
+**Result, Qwen2.5 1.5B -> 7B (2026-12-23): NO-GO.** Table: `results/tables/27_remainder_qwen25.txt`. No exact layers:
+
+| Size | WikiText-2 loss recovered, `cur` / `rem` | 8 digits, `cur` / `rem` | 5 digits, `cur` / `rem` | `rem - cur` NLL, WikiText-2 | `rem - cur` NLL, 8 digits |
+|---|---|---|---|---|---|
+| 16x | 66% / 62% | 25% / 17% | 79% / 54% | +0.011 [+0.007, +0.017] | +0.137 [+0.079, +0.202] |
+| 32x | 60% / 57% | 2% / 8% | 50% / 21% | +0.006 [+0.001, +0.012] | +0.115 [+0.046, +0.186] |
+| 64x | 51% / 52% | 0% / 0% | 0% / 0% | -0.003 [-0.007, +0.002] | -0.240 [-0.318, -0.168] |
+
+- Here `rem` is worse than `cur` at 16x and 32x. At 64x it has a lower passkey loss, but both score 0%.
+- Size does matter on this pair: with `cur`, 5 digits fall from 79% to 50% to 0% and 8 digits from 25% to 2% to 0%.
+  With 3 exact layers 16x gives 77% on 8 digits, 32x 48% and 64x 6%.
+- Rates are not comparable between the pairs. The Qwen2.5 1.5B cache is four times narrower than the Qwen3 0.6B
+  cache, so its 16x cache has as many bits per token (14336) as the Qwen3 cache at 64x.
 
 ## 4. Two sources, key length, Llama (fixed before the first GPU run)
 
