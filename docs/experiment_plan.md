@@ -16,9 +16,9 @@ with 3 of 28 layers exact.
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | holds; section 4 |
 | 7 | Page summaries + text + cache, with measured time | NO-GO on both pairs; section 5 |
 | 8 | Depth-parallel prefill from a predicted middle state | NO-GO on Qwen3 0.6B -> 4B (better on WikiText-2, worse on passkeys); control pending; section 6 |
-| 9 | Store a cache as its difference from the small model's cache | built (experiment 20), run pending; section 6 |
+| 9 | Store a cache as its difference from the small model's cache | **GO** on Qwen3 0.6B -> 4B (screening, WikiText-2 only); section 6 |
 | 10 | Prompt-adaptive map from the exactly computed start of the prompt | NO-GO on Qwen3 0.6B -> 4B (2 of 5 conditions missed narrowly); the uncorrected map fails on German; section 6 |
-| 11 | Chunk caches corrected by a linear map, without the model | built (experiment 20), run pending; section 6 |
+| 11 | Chunk caches corrected by a linear map, without the model | **GO** on Qwen3 4B (screening, WikiText-2 only), but a fixed shift per position does as well; section 6 |
 
 ## 1. Cross-model drafting with verification
 
@@ -343,7 +343,22 @@ split), so the map may pull the model towards WikiText-2 style.
 - "Better than exact" is an effect of the calibration text if `dp2g` is below exact on WikiText-2 but not on code or German.
 
 **Result 2, difference storage: first attempt failed** (GPU out of memory in the check, before any score: 24 decoded caches were kept on the GPU).
-They are now kept in main memory; scores of a tiny model on CPU are identical before and after. Rerun after idea 4.
+They are now kept in main memory; scores of a tiny model on CPU are identical before and after.
+
+**Result 2, difference storage (rerun, 2026-12-24, table 35): GO, all five conditions.** WikiText-2 loss recovered / 8 digits, 48 each:
+
+| Stored for the big model | bits per token | cache alone | difference from text | difference from text + small cache |
+|---|---|---|---|---|
+| 16x | 73,728 | 82% / 100% | | |
+| 32x | 36,864 | 73% / 100% | 83% / 100% | 92% / 100% |
+| 64x | 18,432 | 47% / 96% | 72% / 100% | 88% / 100% |
+| 128x | 9,216 | 3% / 65% | 55% / 92% | 84% / 98% |
+| 256x | 4,608 | | | 80% / 92% |
+| nothing | 0 | | | 69% / 79% |
+
+- The small cache itself takes 57,344 bits per token. With it counted, 128x takes 66,560 bits in total (84% / 98%), against 73,728 for the big cache alone at 16x (82% / 100%).
+  So the gain is large only when the small cache is kept anyway.
+- Not pre-set: the difference from the text alone needs no small cache and about halves the bits at equal quality (32x against 16x, 64x against 32x).
 
 **Result 3, prompt-adaptive map (2026-12-24, table 34): NO-GO.** Share of the loss recovered (24 documents per text), exact match on 48 prompts:
 
@@ -362,6 +377,15 @@ They are now kept in main memory; scores of a tiny model on CPU are identical be
 - **The larger finding is about the main method: a map fitted on WikiText-2 does not carry over.** Text + cache recovers 17% on code, and on German it is worse
   than dropping the pages. Passkeys survive the change of text (77%). All earlier WikiText-2 results used a map fitted on WikiText-2 (training split).
   The obvious remedy, untested: calibrate on mixed text (prose, code, other languages), which costs nothing at run time.
+
+**Result 4, chunk caches (2026-12-24, table 36): GO, all three conditions.** Share of the loss recovered on WikiText-2 / 8 digits, chunks of 512 tokens:
+uncorrected 53% / 98%, mean shift per position 86% / 100%, ridge map 83% / 100%, first 64 tokens of each chunk recomputed 80% / 100%, ridge map and recomputing 89% / 100%.
+- The ridge map closes 64% of the gap and beats recomputing (-0.011 [-0.021, -0.001]), without running the model.
+- It is not better than a fixed shift per position in the chunk (+0.009 [-0.001, +0.019]), which is a small table that does not look at the content. The simpler method should be the one tested further.
+- Passkeys do not separate the methods, uncorrected chunks already reach 98%.
+
+**Limit of results 2 and 4.** Fitted and scored on WikiText-2. Result 3 shows that such maps can fail on other text, and the control of result 1 is still running,
+so neither counts as established before a test on code and German.
 
 **Considered and dropped, already published:** mixing the logits of a small model that reads the document with those of a large one that does not (PAIR, 2610.16003);
 a ridge map between versions of a model (compared in 2611.14051); reusing repeated text inside a prompt (ContextPilot, 2511.03475).

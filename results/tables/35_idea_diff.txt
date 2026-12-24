@@ -1,0 +1,39 @@
+========================================================================================================================
+== results/raw/idea_diff_qwen3_0.6b_4b.json: diff, Qwen/Qwen3-0.6B -> Qwen/Qwen3-4B, T=4096, NVIDIA L4, 28.5 min
+bits_per_token: {'none16': 73728, 'none32': 36864, 'none64': 18432, 'none128': 9216, 'text32': 36864, 'text64': 18432, 'text128': 9216, 'small32': 36864, 'small64': 18432, 'small128': 9216, 'small256': 4608}
+small_cache_bits_per_token: 57344
+r2: {'k': {'text': 0.4584, 'small': 0.7706}, 'v': {'text': 0.5065, 'small': 0.6822}}
+
+perplexity and share of the loss from dropping the pages that is recovered; exact match / answer NLL
+arm                  wikitext (48)        digits8 (48)
+exact                11.57    100%         100%   0.00
+drop                 16.07      0%           0%   2.83
+map only             12.82     69%          79%   0.18
+none16               12.27     82%         100%   0.00
+none32               12.65     73%         100%   0.00
+none64               13.77     47%          96%   0.03
+none128              15.92      3%          65%   0.26
+text32               12.23     83%         100%   0.00
+text64               12.70     72%         100%   0.00
+text128              13.43     55%          92%   0.07
+small32              11.89     92%         100%   0.00
+small64              12.02     88%         100%   0.00
+small128             12.22     84%          98%   0.01
+small256             12.35     80%          92%   0.05
+
+paired NLL differences [95% CI]; negative = first is better
+  small64 - none32          wikitext -0.051 [-0.060, -0.043]  digits8 +0.001 [+0.001, +0.003]
+  small128 - none64         wikitext -0.120 [-0.140, -0.101]  digits8 -0.023 [-0.063, +0.001]
+  small64 - text64          wikitext -0.055 [-0.065, -0.045]  digits8 +0.001 [-0.001, +0.003]
+  small128 - text128        wikitext -0.095 [-0.114, -0.079]  digits8 -0.064 [-0.132, -0.012]
+  small32 - none32          wikitext -0.062 [-0.072, -0.053]  digits8 +0.000 [+0.000, +0.001]
+  text32 - none32           wikitext -0.034 [-0.040, -0.028]  digits8 +0.000 [+0.000, +0.001]
+  small64 - none64          wikitext -0.136 [-0.158, -0.116]  digits8 -0.027 [-0.075, +0.002]
+  text64 - none64           wikitext -0.081 [-0.094, -0.069]  digits8 -0.028 [-0.074, -0.001]
+  small128 - none128        wikitext -0.265 [-0.303, -0.229]  digits8 -0.255 [-0.377, -0.147]
+  text128 - none128         wikitext -0.170 [-0.194, -0.147]  digits8 -0.191 [-0.314, -0.080]
+  small64 - map only        wikitext -0.065 [-0.078, -0.053]  digits8 -0.173 [-0.293, -0.071]
+
+decision, fixed before the run
+  half the bits, all needed: small64 not worse than none32 (WikiText-2 < +0.005, digits < +0.05): pass; small128 not worse than none64 (WikiText-2 < +0.005, digits < +0.05): pass; small64 beats text64 on WikiText-2: pass; small128 beats text128 on WikiText-2: pass; small64 beats the map alone on WikiText-2: pass
+   -> GO
