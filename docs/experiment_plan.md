@@ -20,8 +20,8 @@ with 3 of 28 layers exact.
 | 10 | Prompt-adaptive map from the exactly computed start of the prompt | NO-GO on Qwen3 0.6B -> 4B (2 of 5 conditions missed narrowly); the uncorrected map fails on German; section 6 |
 | 11 | Chunk caches corrected by a linear map, without the model | **GO** on Qwen3 4B (screening, WikiText-2 only), but a fixed shift per position does as well; section 6 |
 | 12 | Small model supplies the context correction for the large model's chunk caches | done: **NO-GO**, 0 of 6 comparisons passed; a fixed shift per position does as well or better; section 7, `results/tables/38_idea2_ctx.txt` |
-| 13 | Free draft cache: map the large model's cache down to the draft model | running on the L4 (experiment 21); section 7 |
-| 14 | Restore a cache from a few recomputed layers and a stored difference | built (experiment 21), run pending; section 7 |
+| 13 | Free draft cache: map the large model's cache down to the draft model | done: **NO-GO**, narrowly: quality passed (98% of the own cache), time failed (51% of the draft prefill, limit 50%); section 7, `results/tables/39_idea2_draft.txt` |
+| 14 | Restore a cache from a few recomputed layers and a stored difference | running on the L4 (experiment 21); section 7 |
 
 ## 1. Cross-model drafting with verification
 
@@ -441,5 +441,19 @@ calibration size. The calibration text differs from experiment 20 (code is mixed
 The small model's change carries almost no document-specific information (not separable from another document's), and on code the fixed shift is better (+0.019 [+0.010, +0.028]).
 Not a pre-set comparison: the fixed shift with 64 tokens recomputed beats recomputing 160 on WikiText-2 (-0.014 [-0.025, -0.005]) and on code (-0.010 [-0.016, -0.004]).
 The fixed shift is thus no longer a WikiText-only result, but code was in its calibration text. 8-digit prompts are at 100% with no correction and do not separate the arms.
+
+**Result of `draft`: NO-GO, narrowly** (L4, 24 prompts per set; accepted tokens per pass of the large model, drafts of 4, maximum 5).
+
+| Draft model's cache | WikiText-2 | CNN/DailyMail | SQuAD | 8 digits | Code |
+|---|---|---|---|---|---|
+| own, reads everything | 2.62 | 2.72 | 3.08 | 5.00 | 3.42 |
+| mapped from the large model, last 128 tokens read (`J+r`) | 2.54 | 2.64 | 3.10 | 5.00 | 3.24 |
+| last 512 tokens only | 2.49 | 1.95 | 1.90 | 1.16 | 3.23 |
+| mapped from another document, last 128 tokens read | 2.26 | 1.99 | 1.82 | 3.75 | 2.75 |
+
+`J+r` keeps 98% of the own cache's tokens per pass (pass) and beats the 512-token window where the answer is in the document (+1.91 [+1.57, +2.25], pass).
+Encoding and mapping take 100.7 ms against 196.3 ms for the draft model's prefill: 51%, over the limit of 50% (fail). This time does not include reading the last 128 tokens, so `J+r` costs more than that.
+On WikiText-2 and code the 512-token window (46 ms) is about as good, so the gain is limited to prompts where the answer is far back. The saving is under 100 ms, beside 910 ms for the large model's prefill.
+Tokens per pass come from comparing greedy drafts with the large model's own output; no speculative decoder was timed end to end.
 
 **Dropped, already published:** repairing a cache after an edit (2612.38268, 2609.17983, 2609.33759, 2407.03157) and storing a few middle states to replay later (AnchorKV 2611.00117).
