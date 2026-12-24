@@ -14,7 +14,7 @@ with 3 of 28 layers exact.
 | 4 | Combine the caches of two smaller models | NO-GO on both pairs; section 4 |
 | 5 | Predict each key's length instead of one correction per head | GO on Llama 1B -> 3B, NO-GO on Qwen2.5 1.5B -> 7B (helps passkeys, not WikiText-2); section 4 |
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | holds; section 4 |
-| 7 | Page summaries + text + cache, with measured time | NO-GO on Qwen3; Qwen2.5 running; section 5 |
+| 7 | Page summaries + text + cache, with measured time | NO-GO on both pairs; section 5 |
 | 8 | Depth-parallel prefill from a predicted middle state | built (experiment 20), run pending; section 6 |
 | 9 | Store a cache as its difference from the small model's cache | built (experiment 20), run pending; section 6 |
 | 10 | Prompt-adaptive map from the exactly computed start of the prompt | built (experiment 20), run pending; section 6 |
@@ -274,6 +274,26 @@ including the full prefill. The small model's prefill and encoding are timed sep
 - Text + cache does add to a very small recompute budget: `J+r4@12.5%` against the 4 pages alone, 98% against 81% and 92% against 42%, for 54 ms.
   Whether 6 to 8 recomputed pages would do the same in that time was not tested.
 - Page choice depends on the question, so recomputation is repeated for every question; text + cache for all pages is not.
+
+**Result, Qwen2.5 1.5B -> 7B (2026-12-24): A NO-GO, B NO-GO.** Table: `results/tables/32_pages_text_cache_qwen25.txt`. T = 8192:
+
+| Arm | Time to first token | WikiText-2 loss recovered | 8 digits | four vaults |
+|---|---|---|---|---|
+| full prefill | 2615 ms | 100% | 100% | 100% |
+| `J3@25%` (3 layers run on the chosen pages) | 319 ms (12%) | 65% | 73% | 77% |
+| `J+r4@25%` | 326 ms (12%) | 70% | 58% | 27% |
+| all pages from text + cache | 420 ms (16%) | 64% | 12% | 8% |
+| best 12.5% recomputed | 455 ms (17%) | 75% | 94% | 56% |
+| `J+r4`, all pages | 552 ms (21%) | 75% | 60% | 27% |
+| **best 25% recomputed** | **746 ms (29%)** | **87%** | **98%** | **88%** |
+
+- Same conclusion as on Qwen3. The combination is faster here, but clearly worse on exact recall.
+- Text + cache without exact layers does not hold up at 8192 tokens on this pair: 12% on 8 digits, against 25% at 4096.
+- Finding the page is harder here with four similar facts: the needed page is among the best 16 in 56-58% and the best 31 in 88% of prompts, and
+  recompute accuracy equals those shares. The mapping of the summaries with or without the text makes no clear difference.
+- Not a pre-set comparison: `J3@25%` gets 77% on four vaults in 319 ms, against 56% in 455 ms for recomputing half as many pages.
+  Reading more pages approximately can beat reading fewer exactly when the page choice is uncertain. Needs its own test.
+- The small model's prefill and encoding take 788 ms (30%), not included above.
 
 ## 6. New ideas, screened in this order (fixed before the first GPU run)
 
