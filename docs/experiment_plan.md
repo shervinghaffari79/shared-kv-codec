@@ -22,6 +22,7 @@ with 3 of 28 layers exact.
 | 12 | Small model supplies the context correction for the large model's chunk caches | done: **NO-GO**, 0 of 6 comparisons passed; a fixed shift per position does as well or better; section 7, `results/tables/38_idea2_ctx.txt` |
 | 13 | Free draft cache: map the large model's cache down to the draft model | done: **NO-GO**, narrowly: quality passed (98% of the own cache), time failed (51% of the draft prefill, limit 50%); section 7, `results/tables/39_idea2_draft.txt` |
 | 14 | Restore a cache from a few recomputed layers and a stored difference | done: **NO-GO**, 5 of 7 comparisons passed; 5.3x less storage costs quality on both texts; section 7, `results/tables/40_idea2_part.txt` |
+| 15 | Confirmation: chunk caches with a fixed table and the first 64 tokens of every chunk recomputed | built (experiment 22), waiting for an L4; section 8 |
 
 ## 1. Cross-model drafting with verification
 
@@ -472,3 +473,27 @@ Not pre-set: 13,824 bits are about level with 36,864 (-0.004 [-0.011, +0.002]; +
 So 9 recomputed layers, about a quarter of the prefill, reduce storage about 2.7x at similar quality, not 5.3x.
 
 **Dropped, already published:** repairing a cache after an edit (2612.38268, 2609.17983, 2609.33759, 2407.03157) and storing a few middle states to replay later (AnchorKV 2611.00117).
+
+## 8. Confirmation of the chunk-cache lead (fixed before the first GPU run, 2026-12-24)
+
+Experiment 22. The lead comes from a comparison in experiment 21 that was not pre-set: a fixed table (mean change per layer and position in the chunk) plus recomputing the
+first 64 of every 512 tokens beat recomputing the first 160. L4 only, T = 4096, bf16, 300 calibration sequences (200 WikiText-2, 100 Python code), Qwen3-4B and Qwen2.5-7B.
+
+- **Text, 24 documents each, none used before with this method:** WikiText-2 validation, other Python files, German books (no German in the calibration text).
+- **Recall, 32 prompts each, eight digits, four vaults per prompt:** `split` names the vault at the end of a chunk and gives the code at the start of the next; `far` gives the code
+  200 to 350 tokens into the next chunk as "Its passkey is", out of reach of every method that recomputes the start of a chunk.
+
+**The literature search before this run changed the test.** SurroKV (2612.32638) encodes every chunk behind a fixed unrelated text and drops that text: no training, no online cost, and it is
+combined with recomputing first tokens. It targets the same mean effect as the table. AgentKVShift (2607.21604) estimates one shift per chunk from the recomputed tokens. A table indexed by
+position and fitted offline was not found (abstracts, and passages of these two), but it only matters if it beats them. Both are rebuilt in a simple form, as is CacheBlend's selection (2405.16444).
+
+**Decision for `tab+re64`** (paired 95% intervals; GO only if all hold on both models):
+1. not worse than recomputing the first 160 tokens on every text (at most +0.005);
+2. better than `re64`, `sel64` (CacheBlend's choice) and `shift64` (AgentKVShift) on every text, all with the same number of recomputed tokens;
+3. better than `sur+re64` (SurroKV) over all texts together, and not worse on any (at most +0.005);
+4. exact match at most 5 points below `re160` on each recall test that can separate methods (exact cache at least 80%, uncorrected chunks at least 10 points lower); at least one test must qualify;
+5. table and 64 tokens take less measured time than 160 tokens.
+
+**Second question, decided separately:** `surT+re64`, a table fitted on what the surrogate context leaves over. GO if it beats `sur+re64` on every text and both models.
+
+**Limits known now:** the chunks are consecutive parts of one document, not passages from different documents; the published methods are simple rebuilds, not the authors' systems.
