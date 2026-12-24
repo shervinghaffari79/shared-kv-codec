@@ -1,0 +1,39 @@
+========================================================================================================================
+== results/raw/idea2_ctx_qwen3_0.6b_4b.json: ctx, Qwen/Qwen3-0.6B -> Qwen/Qwen3-4B, T=4096, NVIDIA L4, 14.7 min
+captured: {'ridge': 5008.55, 'ctx': 8723.47}
+chunk: 512
+near: [[0, 0], [0, 1], [1, 2]]
+
+perplexity and share of the loss from dropping the pages that is recovered; exact match / answer NLL
+arm                  wikitext (24)           code (24)        digits8 (24)
+exact                11.51    100%        3.40    100%         100%   0.00
+drop                 15.45      0%        4.47      0%           0%   2.85
+naive                13.18     54%        3.89     51%         100%   0.00
+mean                 12.15     82%        3.46     93%         100%   0.00
+ridge                12.16     81%        3.58     81%         100%   0.00
+ctx                  12.01     86%        3.53     86%         100%   0.00
+ctx wrong            12.12     82%        3.56     83%         100%   0.00
+re64                 12.18     81%        3.49     91%         100%   0.00
+re160                12.03     85%        3.46     93%         100%   0.00
+mean+re64            11.86     90%        3.43     97%         100%   0.00
+ctx+re64             11.81     91%        3.48     91%         100%   0.00
+
+paired NLL differences [95% CI]; negative = first is better
+  ctx - mean                wikitext -0.012 [-0.028, +0.005]  code +0.019 [+0.010, +0.028]  digits8 +0.001 [+0.001, +0.002]
+  ctx - re160               wikitext -0.002 [-0.015, +0.011]  code +0.020 [+0.006, +0.033]  digits8 +0.001 [+0.000, +0.001]
+  ctx - ctx wrong           wikitext -0.009 [-0.021, +0.001]  code -0.007 [-0.018, +0.001]  digits8 +0.000 [-0.000, +0.001]
+  ctx - re64                wikitext -0.014 [-0.027, -0.001]  code +0.012 [-0.000, +0.024]  digits8 +0.001 [+0.000, +0.001]
+  ctx - ridge               wikitext -0.013 [-0.021, -0.005]  code -0.014 [-0.020, -0.009]  digits8 +0.000 [-0.000, +0.001]
+  mean - naive              wikitext -0.081 [-0.102, -0.060]  code -0.115 [-0.136, -0.094]  digits8 -0.001 [-0.002, -0.000]
+  mean - re64               wikitext -0.002 [-0.015, +0.011]  code -0.007 [-0.013, -0.001]  digits8 -0.000 [-0.000, -0.000]
+  ctx+re64 - re160          wikitext -0.018 [-0.031, -0.006]  code +0.007 [-0.005, +0.017]  digits8 +0.001 [+0.001, +0.001]
+  mean+re64 - re160         wikitext -0.014 [-0.025, -0.005]  code -0.010 [-0.016, -0.004]  digits8 -0.000 [-0.000, +0.000]
+
+decision, fixed before the run
+  ctx beats the fixed shift on wikitext: fail
+  ctx beats the fixed shift on code: fail
+  ctx beats re160 (similar cost) on wikitext: fail
+  ctx beats re160 (similar cost) on code: fail
+  ctx beats the change of another document on wikitext: fail
+  ctx beats the change of another document on code: fail
+   -> NO-GO

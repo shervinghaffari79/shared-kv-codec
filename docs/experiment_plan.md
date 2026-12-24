@@ -19,8 +19,8 @@ with 3 of 28 layers exact.
 | 9 | Store a cache as its difference from the small model's cache | **GO** on Qwen3 0.6B -> 4B (screening, WikiText-2 only); section 6 |
 | 10 | Prompt-adaptive map from the exactly computed start of the prompt | NO-GO on Qwen3 0.6B -> 4B (2 of 5 conditions missed narrowly); the uncorrected map fails on German; section 6 |
 | 11 | Chunk caches corrected by a linear map, without the model | **GO** on Qwen3 4B (screening, WikiText-2 only), but a fixed shift per position does as well; section 6 |
-| 12 | Small model supplies the context correction for the large model's chunk caches | check passed on an L4, full run started (experiment 21); section 7 |
-| 13 | Free draft cache: map the large model's cache down to the draft model | built (experiment 21), run pending; section 7 |
+| 12 | Small model supplies the context correction for the large model's chunk caches | done: **NO-GO**, 0 of 6 comparisons passed; a fixed shift per position does as well or better; section 7, `results/tables/38_idea2_ctx.txt` |
+| 13 | Free draft cache: map the large model's cache down to the draft model | running on the L4 (experiment 21); section 7 |
 | 14 | Restore a cache from a few recomputed layers and a stored difference | built (experiment 21), run pending; section 7 |
 
 ## 1. Cross-model drafting with verification
@@ -426,5 +426,20 @@ Experiment 21, Qwen3 0.6B and 4B, T = 4096. Because of results 1 and 3 above, th
 
 **Same conditions as the earlier runs:** Colab L4 only, T = 4096, bf16 and 300 calibration sequences, as in experiment 20. The analysis gives no decision for a run on another GPU, length or
 calibration size. The calibration text differs from experiment 20 (code is mixed in), so percentages are not compared across the two; every baseline is rerun on the same documents instead.
+
+**Result of `ctx`: NO-GO** (L4, 24 documents each; share of the loss recovered on WikiText-2 / code).
+
+| Correction of the chunk caches | WikiText-2 | Code |
+|---|---|---|
+| none | 54% | 51% |
+| fixed shift per position (no small model) | 82% | 93% |
+| `ctx`, small model's change | 86% | 86% |
+| `ctx`, change of another document | 82% | 83% |
+| first 160 tokens of every chunk recomputed (31%) | 85% | 93% |
+| fixed shift + first 64 tokens recomputed (12.5%) | 90% | 97% |
+
+The small model's change carries almost no document-specific information (not separable from another document's), and on code the fixed shift is better (+0.019 [+0.010, +0.028]).
+Not a pre-set comparison: the fixed shift with 64 tokens recomputed beats recomputing 160 on WikiText-2 (-0.014 [-0.025, -0.005]) and on code (-0.010 [-0.016, -0.004]).
+The fixed shift is thus no longer a WikiText-only result, but code was in its calibration text. 8-digit prompts are at 100% with no correction and do not separate the arms.
 
 **Dropped, already published:** repairing a cache after an edit (2612.38268, 2609.17983, 2609.33759, 2407.03157) and storing a few middle states to replay later (AnchorKV 2611.00117).
