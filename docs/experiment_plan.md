@@ -15,6 +15,10 @@ with 3 of 28 layers exact.
 | 5 | Predict each key's length instead of one correction per head | GO on Llama 1B -> 3B; Qwen2.5 running; section 4 |
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | holds; section 4 |
 | 7 | Page summaries + text + cache, with measured time | built (experiment 19), run pending; section 5 |
+| 8 | Depth-parallel prefill from a predicted middle state | built (experiment 20), run pending; section 6 |
+| 9 | Store a cache as its difference from the small model's cache | built (experiment 20), run pending; section 6 |
+| 10 | Prompt-adaptive map from the exactly computed start of the prompt | built (experiment 20), run pending; section 6 |
+| 11 | Chunk caches corrected by a linear map, without the model | built (experiment 20), run pending; section 6 |
 
 ## 1. Cross-model drafting with verification
 
@@ -229,3 +233,32 @@ including the full prefill. The small model's prefill and encoding are timed sep
   on four-vault prompts (upper bound), and is not slower.
 - B, faster: GO if `J+r4@25%` takes at most 70% of the time, with at most 0.02 more NLL on WikiText-2 and 0.10 on the two
   passkey sets (upper bounds).
+
+## 6. New ideas, screened in this order (fixed before the first GPU run)
+
+Experiment 20, Qwen3 0.6B -> 4B, T = 4096, 48 eight-digit prompts, 48 WikiText-2 documents (up to 24 per domain in the third).
+One pair, short tests: a GO means "worth a full test", not a result. Novelty from abstracts and passages (searched 2026-12-24).
+
+| Order | Idea | What it saves | Novelty |
+|---|---|---|---|
+| 1 | **Depth-parallel prefill.** Predict the state entering the middle layer from the small cache and the text, then run the lower and upper layers at the same time on two devices (or four quarters on four) | waiting time | nothing similar found |
+| 2 | **Difference storage.** Keep the big model's own cache as its difference from what the small model's stored cache predicts | storage, when both caches are kept | not found; DCKV (2610.36950) conditions a trained codec on the prompt text only and saves 4-6% that way |
+| 3 | **Prompt-adaptive map.** The first n tokens can be computed exactly because attention is causal; use them to correct the map for this prompt | quality on code and other languages at n/T of a prefill | not found; KVCOMM (2510.12872) and KVCMAS (2609.34060) correct caches online between agents of one model |
+| 4 | **Chunk caches with a linear correction**, no model pass | prefill of reused documents | crowded area (CacheBlend, SurroKV 2612.32638, CacheRepair 2609.35139); an offline ridge map was not found |
+
+**Decisions** (paired 95% intervals of the NLL difference):
+1. GO if `dp2` beats `a16.18` on WikiText-2 and on 8 digits. Both take about half a prefill plus the small model; `a16.18` computes the lower
+   half and maps the rest on one device. Separately, `dp4` against a computed first quarter plus the map (`low9+J`).
+2. GO if the difference at 64x and 128x is not worse than the cache alone at 32x and 64x (at most +0.005 on WikiText-2 and +0.05 on
+   8 digits), beats the difference from the text at 64x and 128x, and beats the map without any stored difference at 64x.
+3. GO if, with n = 1024, the corrected map beats the uncorrected one and a mean shift on Python code and on German, and is
+   not worse on WikiText-2 (+0.005).
+4. GO if the correction beats uncorrected chunks, closes at least half of the gap to the exact cache on WikiText-2, and is not worse than
+   recomputing the first 64 tokens of every chunk (+0.005).
+
+**Limits.** Idea 1 is judged on quality at an assumed latency; the layers are not run on two devices here. Ideas 2 to 4 are not timed. The first
+page and the last two pages are exact in every arm. For idea 2 the small cache is about as large as the big one at 21x and counts
+as free only because it is kept anyway.
+
+**Considered and dropped, already published:** mixing the logits of a small model that reads the document with those of a large one that does not (PAIR, 2610.16003);
+a ridge map between versions of a model (compared in 2611.14051); reusing repeated text inside a prompt (ContextPilot, 2511.03475).

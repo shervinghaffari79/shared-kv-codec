@@ -92,3 +92,16 @@ Based on abstracts and selected passages, not full readings. "Open" = not found 
 | Storing only what the prompt text does not predict | open | Wyner-Ziv bounds 2605.25085 (theory, not checked closely) |
 | Two small models' caches for the same text, combined for a larger receiver | open | 2610.22026 (several agents, different texts) |
 | Recomputing strongly attended tokens during generation | crowded | RidgeFill (appendix), ProphetKV 2602.02579 |
+
+## Update 2026-12-24: ideas checked before experiment 20
+Same caveat: abstracts and selected passages only.
+
+| Idea | Status | Closest work |
+|---|---|---|
+| Lower and upper layers of a prefill at the same time, from a predicted middle state | open | none found; Speculative Pipeline Decoding 2605.30852 does it for tokens, not for depth |
+| A large model's cache stored as its difference from a small model's cache | open | DCKV 2610.36950 (text only, trained codec), KVTC 2511.01815, EmbedKV 2612.30841 (32x and more for one model) |
+| Correcting a cross-model map with the exactly computed start of the prompt | open | KVCOMM 2510.12872, KVCMAS 2609.34060 (one model, between agents) |
+| Offline ridge map from chunk caches computed alone to caches in context | open, crowded area | CacheRepair 2609.35139 (learned), SurroKV 2612.32638, CacheBlend |
+| Small model reads the document, large model does not, logits mixed | taken | PAIR 2610.16003 |
+| Ridge map between versions of one model | taken | compared in 2611.14051 |
+| Repeated text inside a prompt | taken | ContextPilot 2511.03475 |
