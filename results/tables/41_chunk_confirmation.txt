@@ -41,3 +41,49 @@ decision, fixed before the run
   recall at most 5 points below re160 on every test that can separate: pass
   table and re64 take less time than re160: pass
   second question: surT+re64 better than sur+re64 on every text: pass
+==================================================================================================================================
+== results/raw/chunk_confirmation_qwen25_7b.json: Qwen/Qwen2.5-7B, T=4096, NVIDIA L4, 27.7 min; milliseconds {'prefill': 1288.33, 'table': 16.57, 're64': 194.9, 're160': 408.25}; recomputed share {'64': 0.1094, '160': 0.2734}; table 29.4 MB in fp16
+
+perplexity and share recovered of the loss from dropping the pages; recall: exact match and answer NLL
+arm                wikitext (24)           code (24)         german (24)          split (32)            far (32)
+exact               6.02    100%        1.96    100%        7.61    100%         97%    0.02         84%    0.14
+drop                7.75      0%        2.48      0%        8.60      0%          0%    2.70          0%    2.69
+naive               6.47     72%        2.06     80%        8.06     53%          3%    0.56         28%    0.30
+tab                 6.21     88%        2.00     91%        7.73     88%          0%    1.36         59%    0.21
+re64                6.17     90%        2.00     92%        7.71     89%         62%    0.10         47%    0.22
+re160               6.11     95%        1.99     95%        7.66     94%         75%    0.08         59%    0.20
+tab+re64            6.17     91%        2.00     93%        7.70     91%         62%    0.10         62%    0.20
+one+re64            6.18     90%        2.00     92%        7.70     90%         56%    0.15         56%    0.22
+sel64               6.14     92%        2.00     92%        7.69     91%         69%    0.10         59%    0.20
+shift64             6.22     87%        2.03     86%        7.70     90%         56%    0.14         44%    0.28
+sur                 6.21     88%        2.01     90%        7.85     74%          0%    0.59         72%    0.17
+sur+re64            6.15     92%        2.00     92%        7.76     83%         72%    0.08         72%    0.18
+surT+re64           6.16     91%        2.00     92%        7.75     85%         69%    0.09         72%    0.17
+
+paired NLL differences [95% CI], negative = first is better
+  tab+re64 - re160      wikitext +0.010 [+0.005, +0.016]  code +0.006 [+0.001, +0.012]  german +0.004 [+0.001, +0.008]  all texts +0.007 [+0.004, +0.010]  split +0.017 [+0.000, +0.035]  far +0.001 [-0.011, +0.016]
+  tab+re64 - re64       wikitext -0.001 [-0.004, +0.003]  code -0.001 [-0.004, +0.002]  german -0.002 [-0.005, +0.001]  all texts -0.001 [-0.003, +0.001]  split -0.002 [-0.022, +0.015]  far -0.015 [-0.024, -0.004]
+  tab+re64 - sel64      wikitext +0.004 [+0.000, +0.009]  code -0.000 [-0.003, +0.003]  german +0.001 [-0.002, +0.004]  all texts +0.002 [-0.000, +0.004]  split -0.001 [-0.023, +0.020]  far -0.003 [-0.017, +0.013]
+  tab+re64 - shift64    wikitext -0.008 [-0.016, -0.001]  code -0.016 [-0.029, -0.005]  german -0.001 [-0.005, +0.003]  all texts -0.008 [-0.014, -0.003]  split -0.040 [-0.065, -0.015]  far -0.074 [-0.156, +0.010]
+  tab+re64 - sur+re64   wikitext +0.003 [-0.002, +0.007]  code -0.002 [-0.006, +0.003]  german -0.009 [-0.015, -0.003]  all texts -0.003 [-0.006, +0.000]  split +0.020 [+0.002, +0.037]  far +0.023 [-0.002, +0.055]
+  tab+re64 - one+re64   wikitext -0.003 [-0.005, -0.001]  code -0.000 [-0.002, +0.001]  german -0.000 [-0.001, +0.001]  all texts -0.001 [-0.002, +0.000]  split -0.050 [-0.076, -0.026]  far -0.018 [-0.034, -0.004]
+  tab+re64 - exact      wikitext +0.024 [+0.015, +0.034]  code +0.017 [+0.008, +0.028]  german +0.012 [+0.007, +0.016]  all texts +0.018 [+0.013, +0.023]  split +0.076 [+0.040, +0.116]  far +0.059 [-0.026, +0.157]
+  surT+re64 - sur+re64  wikitext +0.001 [-0.001, +0.003]  code -0.001 [-0.003, +0.002]  german -0.002 [-0.004, -0.000]  all texts -0.000 [-0.002, +0.001]  split +0.007 [+0.001, +0.014]  far -0.010 [-0.040, +0.014]
+  surT+re64 - tab+re64  wikitext -0.001 [-0.005, +0.003]  code +0.001 [-0.002, +0.005]  german +0.007 [+0.002, +0.012]  all texts +0.002 [-0.000, +0.005]  split -0.013 [-0.030, +0.005]  far -0.033 [-0.085, +0.007]
+  surT+re64 - re160     wikitext +0.009 [+0.003, +0.015]  code +0.007 [+0.001, +0.013]  german +0.011 [+0.005, +0.017]  all texts +0.009 [+0.006, +0.013]  split +0.004 [-0.017, +0.027]  far -0.032 [-0.083, +0.009]
+  tab - sur             wikitext +0.001 [-0.005, +0.006]  code -0.002 [-0.008, +0.004]  german -0.016 [-0.025, -0.009]  all texts -0.006 [-0.010, -0.002]  split +0.770 [+0.668, +0.867]  far +0.038 [+0.007, +0.075]
+  sur - naive           wikitext -0.041 [-0.050, -0.033]  code -0.024 [-0.035, -0.014]  german -0.026 [-0.036, -0.015]  all texts -0.030 [-0.036, -0.025]  split +0.035 [-0.019, +0.086]  far -0.131 [-0.197, -0.075]
+  tab - naive           wikitext -0.040 [-0.049, -0.031]  code -0.027 [-0.036, -0.019]  german -0.042 [-0.052, -0.033]  all texts -0.036 [-0.042, -0.031]  split +0.805 [+0.718, +0.893]  far -0.093 [-0.131, -0.057]
+
+recall tests that can separate the methods (exact at least 80%, naive at least 10 points lower): ['split', 'far']
+
+decision, fixed before the run
+  not worse than re160 on every text (at most +0.005): fail
+  better than re64, sel64 and shift64 on every text: fail
+  better than sur+re64 over all texts and not worse on any (at most +0.005): fail
+  recall at most 5 points below re160 on every test that can separate: fail
+  table and re64 take less time than re160: pass
+  second question: surT+re64 better than sur+re64 on every text: fail
+
+==================================================================================================================================
+over both models: tab+re64 -> NO-GO | surT+re64 -> NO-GO
