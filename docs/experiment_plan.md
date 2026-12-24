@@ -15,10 +15,13 @@ with 3 of 28 layers exact.
 | 5 | Predict each key's length instead of one correction per head | GO on Llama 1B -> 3B, NO-GO on Qwen2.5 1.5B -> 7B (helps passkeys, not WikiText-2); section 4 |
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | holds; section 4 |
 | 7 | Page summaries + text + cache, with measured time | NO-GO on both pairs; section 5 |
-| 8 | Depth-parallel prefill from a predicted middle state | NO-GO on Qwen3 0.6B -> 4B (better on WikiText-2, worse on passkeys); control pending; section 6 |
+| 8 | Depth-parallel prefill from a predicted middle state | NO-GO on Qwen3 0.6B -> 4B (better on WikiText-2, worse on passkeys; control: the WikiText-2 gain is partly style); section 6 |
 | 9 | Store a cache as its difference from the small model's cache | **GO** on Qwen3 0.6B -> 4B (screening, WikiText-2 only); section 6 |
 | 10 | Prompt-adaptive map from the exactly computed start of the prompt | NO-GO on Qwen3 0.6B -> 4B (2 of 5 conditions missed narrowly); the uncorrected map fails on German; section 6 |
 | 11 | Chunk caches corrected by a linear map, without the model | **GO** on Qwen3 4B (screening, WikiText-2 only), but a fixed shift per position does as well; section 6 |
+| 12 | Small model supplies the context correction for the large model's chunk caches | built (experiment 21), run pending; section 7 |
+| 13 | Free draft cache: map the large model's cache down to the draft model | built (experiment 21), run pending; section 7 |
+| 14 | Restore a cache from a few recomputed layers and a stored difference | built (experiment 21), run pending; section 7 |
 
 ## 1. Cross-model drafting with verification
 
@@ -342,6 +345,17 @@ split), so the map may pull the model towards WikiText-2 style.
 - It carries over if it beats `a16.18` on code and on German.
 - "Better than exact" is an effect of the calibration text if `dp2g` is below exact on WikiText-2 but not on code or German.
 
+**Control, result (2026-12-24, table 37): the WikiText-2 score of `dp2` is partly style.** Share of the loss recovered (24 documents per text):
+
+| Arm | WikiText-2 | code | German | 8 digits |
+|---|---|---|---|---|
+| `a16.18` | 76% | 62% | 35% | 98% |
+| `dp2` | 96% | 59% | 5% | 88% |
+| `dp2`, state of another document | 55% | 35% | 2% | 0% |
+
+`dp2` beats the wrong document on WikiText-2 (-0.122 [-0.186, -0.066]) but not clearly on code or German, and it does not beat `a16.18` on either. More than half
+of its WikiText-2 score comes without the right document. With 24 documents `dp2g` is no longer clearly better than exact (-0.014 [-0.040, +0.014]).
+
 **Result 2, difference storage: first attempt failed** (GPU out of memory in the check, before any score: 24 decoded caches were kept on the GPU).
 They are now kept in main memory; scores of a tiny model on CPU are identical before and after.
 
@@ -389,3 +403,25 @@ so neither counts as established before a test on code and German.
 
 **Considered and dropped, already published:** mixing the logits of a small model that reads the document with those of a large one that does not (PAIR, 2610.16003);
 a ridge map between versions of a model (compared in 2611.14051); reusing repeated text inside a prompt (ContextPilot, 2511.03475).
+
+## 7. Three more ideas (fixed before the first GPU run, 2026-12-24)
+
+Experiment 21, Qwen3 0.6B and 4B, T = 4096. Because of results 1 and 3 above, the maps are fitted on two thirds WikiText-2 and one third Python code, and scored on
+24 held-out documents of each, plus 24 eight-digit prompts. One pair, screening only. Order: `ctx`, `draft`, `part`.
+
+| Idea | What it saves | Closest published work (abstracts, searched 2026-12-24) |
+|---|---|---|
+| **`ctx`** The small model reads the assembled prompt; the change that context makes to its cache is mapped to the change of the large model's chunk caches | large model's prefill of reused documents | CacheClip 2510.10129 uses a small model to choose tokens to recompute; CacheRepair 2609.35139 trains a repair network; this use not found |
+| **`draft`** The large model's cache is mapped down to an off-the-shelf draft model, which never reads the document. Output stays exact, drafts are verified | draft model's prefill | KV-Lingo 2609.32610 maps large to small, not for drafting; H-Spec 2609.24197 trains a drafter that reads the target's cache; the combination not found |
+| **`part`** Run the first layers, predict the rest, store only the quantized difference | storage of a cache | PrismCache 2612.18227 predicts layer from layer; KVPR 2411.17089 mixes recomputing and loading; conditioning the stored difference on recomputed layers not found |
+
+**Decisions** (paired 95% intervals):
+- `ctx`: GO if it beats the fixed shift per position, recomputing the first 160 tokens of every chunk (31% of the large model's prefill, against about 33% for the small model's), and the change of another document, on WikiText-2 and on code.
+- `draft`: GO if the mapped cache with its last 128 tokens read by the draft model keeps at least 95% of the tokens per pass of the draft model's own cache (mean over five sets),
+  beats a draft model that reads only the last 512 tokens on CNN/DailyMail, SQuAD and 8 digits, and encoding plus mapping takes at most half of the draft model's prefill (measured).
+- `part`: GO if with 9 of 36 layers recomputed, 6,912 stored bits per token are not worse than 36,864 bits of the difference from the text alone (at most +0.005 on both texts, +0.05 on 8 digits),
+  and beat both no storage and the text difference at 128x on both texts.
+
+**Checked on CPU with small models:** identical small and large models recover 98% with `ctx`; `part` returns to the exact cache at a high rate; the draft model's own cache reaches the maximum.
+
+**Dropped, already published:** repairing a cache after an edit (2612.38268, 2609.17983, 2609.33759, 2407.03157) and storing a few middle states to replay later (AnchorKV 2611.00117).

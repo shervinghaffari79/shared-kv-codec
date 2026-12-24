@@ -154,6 +154,14 @@ WT = [(ids_test[i * (T + C_WT):i * (T + C_WT) + T], ids_test[i * (T + C_WT) + T:
       for i in range(min(NWT, len(ids_test) // (T + C_WT)))]
 cal_ids = [ids_train[c * P_CAL:(c + 1) * P_CAL] for c in range(NCAL)]
 assert len(cal_ids[-1]) == P_CAL
+NCODE = int(E_("KV_CALCODE", "0"))                       # experiment 21: the last NCODE sequences are Python code (0 in all earlier experiments)
+if NCODE:
+    import sysconfig
+    _lib = sorted(p for p in Path(sysconfig.get_paths()["stdlib"]).glob("*.py") if p.stat().st_size > 8000); random.Random(0).shuffle(_lib)
+    ids_code = enc("\n\n".join(p.read_text(errors="ignore") for p in _lib))
+    CODE = [(ids_code[i * (T + C_WT):i * (T + C_WT) + T], ids_code[i * (T + C_WT) + T:(i + 1) * (T + C_WT)]) for i in range(NWT)]
+    assert len(ids_code) > NWT * (T + C_WT) + NCODE * P_CAL     # tested on the first files, calibrated on the last ones
+    cal_ids[-NCODE:] = [ids_code[len(ids_code) - (c + 1) * P_CAL:len(ids_code) - c * P_CAL] for c in reversed(range(NCODE))]
 log(f"T={T}, items {NITEM}, {len(WT)} WikiText items, {NCAL} calibration sequences")
 
 # ================================================================ models
