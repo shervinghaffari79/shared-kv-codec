@@ -8,10 +8,13 @@ def ci(d):
     return d.mean(), *np.percentile(m, [2.5, 97.5])
 
 def verdict(T):
+    if diff: return
     print("\ndecision, fixed before the run"); [print(f"  {k}: {'pass' if v else 'fail'}") for k, v in T.items()]; print("   ->", "GO" if all(T.values()) else "NO-GO")
 
 for path in sys.argv[1:]:
     R = json.load(open(path)); me = R["meta"]; print("=" * 120)
+    diff = {k: me.get(k) for k, v in (("gpu", "NVIDIA L4"), ("T", 4096), ("ncal", 300)) if me.get(k) != v}  # the setting of experiment 20
+    if diff: print(f"NOT COMPARABLE with the earlier results, no decision: {diff}")
     print(f"== {path}: {me['idea']}, {me['src'] or 'one model'} -> {me['tgt']}, T={me['T']}, {me['gpu']}, {me['elapsed_s'] / 60:.1f} min")
     for k in ("ms", "r2", "left_over", "bits_per_token", "captured", "chunk", "near"):
         if k in me: print(f"{k}: {me[k]}")

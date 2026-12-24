@@ -19,7 +19,7 @@ with 3 of 28 layers exact.
 | 9 | Store a cache as its difference from the small model's cache | **GO** on Qwen3 0.6B -> 4B (screening, WikiText-2 only); section 6 |
 | 10 | Prompt-adaptive map from the exactly computed start of the prompt | NO-GO on Qwen3 0.6B -> 4B (2 of 5 conditions missed narrowly); the uncorrected map fails on German; section 6 |
 | 11 | Chunk caches corrected by a linear map, without the model | **GO** on Qwen3 4B (screening, WikiText-2 only), but a fixed shift per position does as well; section 6 |
-| 12 | Small model supplies the context correction for the large model's chunk caches | built (experiment 21), run pending; section 7 |
+| 12 | Small model supplies the context correction for the large model's chunk caches | check passed on an L4, full run started (experiment 21); section 7 |
 | 13 | Free draft cache: map the large model's cache down to the draft model | built (experiment 21), run pending; section 7 |
 | 14 | Restore a cache from a few recomputed layers and a stored difference | built (experiment 21), run pending; section 7 |
 
@@ -423,5 +423,8 @@ Experiment 21, Qwen3 0.6B and 4B, T = 4096. Because of results 1 and 3 above, th
   and beat both no storage and the text difference at 128x on both texts.
 
 **Checked on CPU with small models:** identical small and large models recover 98% with `ctx`; `part` returns to the exact cache at a high rate; the draft model's own cache reaches the maximum.
+
+**Same conditions as the earlier runs:** Colab L4 only, T = 4096, bf16 and 300 calibration sequences, as in experiment 20. The analysis gives no decision for a run on another GPU, length or
+calibration size. The calibration text differs from experiment 20 (code is mixed in), so percentages are not compared across the two; every baseline is rerun on the same documents instead.
 
 **Dropped, already published:** repairing a cache after an edit (2612.38268, 2609.17983, 2609.33759, 2407.03157) and storing a few middle states to replay later (AnchorKV 2611.00117).
