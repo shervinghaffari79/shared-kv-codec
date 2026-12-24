@@ -1,0 +1,29 @@
+========================================================================================================================
+== results/raw/idea_adapt_qwen3_0.6b_4b.json: adapt, Qwen/Qwen3-0.6B -> Qwen/Qwen3-4B, T=4096, NVIDIA L4, 18.1 min
+r2: {'k': 0.7706, 'v': 0.6822}
+prior: {'512k': 10000.0, '1024k': 10000.0, '512v': 3000.0, '1024v': 10000.0}
+
+perplexity and share of the loss from dropping the pages that is recovered; exact match / answer NLL
+arm                  wikitext (24)           code (24)         german (24)   digits8_code (48)
+exact                11.51    100%        3.40    100%       14.01    100%         100%   0.00
+drop                 15.45      0%        4.47      0%       16.32      0%           0%   2.75
+J                    12.76     65%        4.27     17%       17.26    -37%          77%   0.20
+P512                 12.65     68%        4.07     34%       16.45     -5%          85%   0.13
+M512                 12.60     69%        4.08     33%       15.14     49%          73%   0.21
+A512                 12.58     70%        3.95     45%       15.03     54%          90%   0.12
+P1024                12.53     71%        3.99     42%       15.89     17%          85%   0.13
+M1024                12.50     72%        4.05     36%       14.95     57%          77%   0.21
+A1024                12.47     73%        3.93     47%       14.82     63%          88%   0.14
+
+paired NLL differences [95% CI]; negative = first is better
+  A1024 - P1024             wikitext -0.005 [-0.013, +0.002]  code -0.014 [-0.034, +0.002]  german -0.070 [-0.083, -0.057]  digits8_code +0.012 [-0.039, +0.071]
+  A512 - M512               wikitext -0.001 [-0.007, +0.004]  code -0.033 [-0.050, -0.016]  german -0.007 [-0.015, -0.000]  digits8_code -0.083 [-0.145, -0.027]
+  A1024 - M1024             wikitext -0.003 [-0.009, +0.004]  code -0.030 [-0.044, -0.016]  german -0.009 [-0.019, +0.001]  digits8_code -0.064 [-0.136, +0.004]
+  P512 - J                  wikitext -0.009 [-0.013, -0.005]  code -0.047 [-0.067, -0.029]  german -0.048 [-0.061, -0.036]  digits8_code -0.069 [-0.166, +0.017]
+  A512 - P512               wikitext -0.005 [-0.014, +0.003]  code -0.031 [-0.051, -0.014]  german -0.090 [-0.111, -0.070]  digits8_code -0.001 [-0.044, +0.049]
+  P1024 - J                 wikitext -0.018 [-0.024, -0.012]  code -0.068 [-0.093, -0.047]  german -0.083 [-0.099, -0.068]  digits8_code -0.064 [-0.160, +0.028]
+  A1024 - P1024             wikitext -0.005 [-0.013, +0.002]  code -0.014 [-0.035, +0.002]  german -0.070 [-0.084, -0.057]  digits8_code +0.012 [-0.040, +0.071]
+
+decision, fixed before the run
+  adaptation, all needed: A1024 beats P1024 on code: fail; A1024 beats P1024 on german: pass; A1024 beats the mean shift M1024 on code: pass; A1024 beats the mean shift M1024 on german: fail; not worse on WikiText-2 (< +0.005): pass
+   -> NO-GO

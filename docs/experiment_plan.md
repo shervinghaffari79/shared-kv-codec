@@ -17,7 +17,7 @@ with 3 of 28 layers exact.
 | 7 | Page summaries + text + cache, with measured time | NO-GO on both pairs; section 5 |
 | 8 | Depth-parallel prefill from a predicted middle state | NO-GO on Qwen3 0.6B -> 4B (better on WikiText-2, worse on passkeys); control pending; section 6 |
 | 9 | Store a cache as its difference from the small model's cache | built (experiment 20), run pending; section 6 |
-| 10 | Prompt-adaptive map from the exactly computed start of the prompt | built (experiment 20), run pending; section 6 |
+| 10 | Prompt-adaptive map from the exactly computed start of the prompt | NO-GO on Qwen3 0.6B -> 4B (2 of 5 conditions missed narrowly); the uncorrected map fails on German; section 6 |
 | 11 | Chunk caches corrected by a linear map, without the model | built (experiment 20), run pending; section 6 |
 
 ## 1. Cross-model drafting with verification
@@ -344,6 +344,24 @@ split), so the map may pull the model towards WikiText-2 style.
 
 **Result 2, difference storage: first attempt failed** (GPU out of memory in the check, before any score: 24 decoded caches were kept on the GPU).
 They are now kept in main memory; scores of a tiny model on CPU are identical before and after. Rerun after idea 4.
+
+**Result 3, prompt-adaptive map (2026-12-24, table 34): NO-GO.** Share of the loss recovered (24 documents per text), exact match on 48 prompts:
+
+| Arm (T = 4096) | WikiText-2 | Python code | German | 8 digits in code |
+|---|---|---|---|---|
+| `J`, text + 16x cache | 65% | 17% | -37% | 77% |
+| `P512`, first 512 tokens exact, map unchanged | 68% | 34% | -5% | 85% |
+| `M512`, mean corrected | 69% | 33% | 49% | 73% |
+| `A512`, map corrected | 70% | 45% | 54% | 90% |
+| `P1024` | 71% | 42% | 17% | 85% |
+| `M1024` | 72% | 36% | 57% | 77% |
+| `A1024` | 73% | 47% | 63% | 88% |
+
+- Missed: `A1024` against `P1024` on code (-0.014 [-0.034, +0.002]) and against `M1024` on German (-0.009 [-0.019, +0.001]). The other three conditions hold.
+- Not pre-set: with n = 512 the corrected map beats both alternatives on code and on German. To be confirmed on another pair before it counts.
+- **The larger finding is about the main method: a map fitted on WikiText-2 does not carry over.** Text + cache recovers 17% on code, and on German it is worse
+  than dropping the pages. Passkeys survive the change of text (77%). All earlier WikiText-2 results used a map fitted on WikiText-2 (training split).
+  The obvious remedy, untested: calibrate on mixed text (prose, code, other languages), which costs nothing at run time.
 
 **Considered and dropped, already published:** mixing the logits of a small model that reads the document with those of a large one that does not (PAIR, 2610.16003);
 a ridge map between versions of a model (compared in 2611.14051); reusing repeated text inside a prompt (ContextPilot, 2511.03475).
