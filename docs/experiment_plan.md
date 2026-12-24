@@ -11,8 +11,8 @@ with 3 of 28 layers exact.
 | 1 | Cross-model drafting with verification | stage A: NO-GO on both pairs; stage B not run |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
 | 3 | Store only what the prompt text does not predict | NO-GO on both pairs; section 3 |
-| 4 | Combine the caches of two smaller models | NO-GO on Qwen3; Qwen2.5 running; section 4 |
-| 5 | Predict each key's length instead of one correction per head | GO on Llama 1B -> 3B; Qwen2.5 running; section 4 |
+| 4 | Combine the caches of two smaller models | NO-GO on both pairs; section 4 |
+| 5 | Predict each key's length instead of one correction per head | GO on Llama 1B -> 3B, NO-GO on Qwen2.5 1.5B -> 7B (helps passkeys, not WikiText-2); section 4 |
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | holds; section 4 |
 | 7 | Page summaries + text + cache, with measured time | built (experiment 19), run pending; section 5 |
 | 8 | Depth-parallel prefill from a predicted middle state | built (experiment 20), run pending; section 6 |
@@ -206,6 +206,23 @@ Qwen2.5 by parameter count, so a gain matters only where both caches already exi
 - The true length is not an upper bound, as the plan assumed: on WikiText-2 it is no better than the constant. With an
   imperfect key direction, the true length is not the best one.
 - The 1B model costs about 39% of the 3B model's prefill, so this pair tests generality and is not a cheap setting.
+
+**Result, Qwen2.5 0.5B + 1.5B -> 7B (2026-12-24): two sources NO-GO, key length NO-GO.** Table: `results/tables/30_two_sources_qwen25.txt`.
+No exact layers, bits per token in brackets:
+
+| Cache | WikiText-2 loss recovered | 8 digits | 5 digits |
+|---|---|---|---|
+| 1.5B, 8 source layers (14336) | 67% | 25% | 79% |
+| 1.5B, 16 source layers (14336) | 71% | 29% | 88% |
+| 0.5B + 1.5B (14320) | 65% | 27% | 75% |
+| 1.5B, predicted key length (14336) | 66% | 42% | 71% |
+| 1.5B, true key length (14336) | 67% | 40% | 88% |
+
+- Two sources lose to the 1.5B cache of the same size, also when it is read with 8 layers (+0.004 [+0.002, +0.006] on WikiText-2).
+- The predicted length lowers the loss on 8 digits (-0.150 [-0.214, -0.092]) and leaves WikiText-2 unchanged (+0.001 [-0.002, +0.004]);
+  the true length does not change WikiText-2 either. It therefore fails the rule, which asked for both. Exact match on 5 digits is lower (71%
+  against 79%, 24 prompts) although the loss is not. It may still be worth using where exact recall matters.
+- 16 source layers help here too: 71% against 67% of the WikiText-2 loss recovered, at no extra storage. This was not a pre-set test.
 
 ## 5. Page summaries with text + 16x cache (fixed before the first GPU run)
 
