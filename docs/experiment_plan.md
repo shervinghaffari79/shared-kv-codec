@@ -22,7 +22,7 @@ with 3 of 28 layers exact.
 | 12 | Small model supplies the context correction for the large model's chunk caches | done: **NO-GO**, 0 of 6 comparisons passed; a fixed shift per position does as well or better; section 7, `results/tables/38_idea2_ctx.txt` |
 | 13 | Free draft cache: map the large model's cache down to the draft model | done: **NO-GO**, narrowly: quality passed (98% of the own cache), time failed (51% of the draft prefill, limit 50%); section 7, `results/tables/39_idea2_draft.txt` |
 | 14 | Restore a cache from a few recomputed layers and a stored difference | done: **NO-GO**, 5 of 7 comparisons passed; 5.3x less storage costs quality on both texts; section 7, `results/tables/40_idea2_part.txt` |
-| 15 | Confirmation: chunk caches with a fixed table and the first 64 tokens of every chunk recomputed | built (experiment 22), waiting for an L4; section 8 |
+| 15 | Confirmation: chunk caches with a fixed table and the first 64 tokens of every chunk recomputed | Qwen3-4B done: 4 of 5 rules passed, so **NO-GO** by the fixed rules; Qwen2.5-7B running; section 8, `results/tables/41_chunk_confirmation.txt` |
 
 ## 1. Cross-model drafting with verification
 
@@ -497,3 +497,23 @@ position and fitted offline was not found (abstracts, and passages of these two)
 **Second question, decided separately:** `surT+re64`, a table fitted on what the surrogate context leaves over. GO if it beats `sur+re64` on every text and both models.
 
 **Limits known now:** the chunks are consecutive parts of one document, not passages from different documents; the published methods are simple rebuilds, not the authors' systems.
+
+### Result so far: Qwen3-4B (L4, 22.7 minutes), `results/tables/41_chunk_confirmation.txt`
+
+| share of the loss recovered | WikiText | code | German | exact match `split` | exact match `far` |
+|---|---|---|---|---|---|
+| exact cache | 100% | 100% | 100% | 100% | 88% |
+| uncorrected chunks | 52% | 73% | 38% | 6% | 25% |
+| first 64 recomputed | 78% | 94% | 100% | 56% | 28% |
+| first 160 recomputed | 86% | 96% | 101% | 69% | 38% |
+| **table and first 64** | 88% | 97% | 104% | 72% | 38% |
+| surrogate and first 64 | 77% | 84% | 28% | 78% | 31% |
+| table on the surrogate and first 64 | 93% | 91% | 55% | 78% | 41% |
+
+- **`tab+re64`: 4 of 5 rules pass, so the overall decision is NO-GO whatever the second model gives.** Rule 2 fails on one of nine comparisons: against `sel64` on German, -0.006 [-0.011, +0.001].
+  Recomputing 64 tokens already recovers all of the loss there, so that text cannot separate the methods well. The rule stays as written.
+- Time: table and 64 tokens 226 ms, 160 tokens 344 ms, full prefill 952 ms.
+- **Second question: passes on this model** (`surT+re64` beats `sur+re64` on every text); it needs the second model too. It is worse than `tab+re64` on code and German.
+- **No chunk method is safe for recall.** With an exact cache the model finds 100% and 88% of the codes; the best chunk method finds 78% and 41%.
+- **Limits of the SurroKV comparison.** The surrogate is one 512-token English WikiText passage, in line with the paper's advice (fluent prose, 512 to 1024 tokens), but the table was fitted on prose and code.
+  The paper picks the tokens to recompute by the query's attention; here the first 64 of every chunk are recomputed. The recall numbers therefore do not describe the published system.
