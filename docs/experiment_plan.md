@@ -14,7 +14,7 @@ with 3 of 28 layers exact.
 | 4 | Combine the caches of two smaller models | NO-GO on both pairs; section 4 |
 | 5 | Predict each key's length instead of one correction per head | GO on Llama 1B -> 3B, NO-GO on Qwen2.5 1.5B -> 7B (helps passkeys, not WikiText-2); section 4 |
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | holds; section 4 |
-| 7 | Page summaries + text + cache, with measured time | built (experiment 19), run pending; section 5 |
+| 7 | Page summaries + text + cache, with measured time | NO-GO on Qwen3; Qwen2.5 running; section 5 |
 | 8 | Depth-parallel prefill from a predicted middle state | built (experiment 20), run pending; section 6 |
 | 9 | Store a cache as its difference from the small model's cache | built (experiment 20), run pending; section 6 |
 | 10 | Prompt-adaptive map from the exactly computed start of the prompt | built (experiment 20), run pending; section 6 |
@@ -250,6 +250,30 @@ including the full prefill. The small model's prefill and encoding are timed sep
   on four-vault prompts (upper bound), and is not slower.
 - B, faster: GO if `J+r4@25%` takes at most 70% of the time, with at most 0.02 more NLL on WikiText-2 and 0.10 on the two
   passkey sets (upper bounds).
+
+**Result, Qwen3 0.6B -> 4B (2026-12-24): A NO-GO, B NO-GO.** Table: `results/tables/31_pages_text_cache_qwen3.txt`. T = 8192:
+
+| Arm | Time to first token | WikiText-2 loss recovered | 8 digits | four vaults |
+|---|---|---|---|---|
+| full prefill | 2099 ms | 100% | 100% | 100% |
+| best 4 pages recomputed | 172 ms (8%) | 41% | 81% | 42% |
+| `J+r4@12.5%` | 226 ms (11%) | 64% | 98% | 92% |
+| `J+r4@25%` | 296 ms (14%) | 68% | 98% | 96% |
+| **best 12.5% recomputed** | **306 ms (15%)** | **79%** | **100%** | **96%** |
+| **best 25% recomputed** | **514 ms (25%)** | **92%** | **100%** | **100%** |
+| all pages from text + cache | 640 ms (30%) | 58% | 69% | 96% |
+| `J+r4`, all pages | 736 ms (35%) | 69% | 96% | 98% |
+
+- Recomputing the chosen pages is better than reading them from text + cache at equal time: 12.5% recomputed beats `J+r4@25%` on every set
+  or ties, for about the same milliseconds.
+- Text + cache for all pages is slower than recomputing the best quarter, and worse. Its measured time is 30% of a full prefill, without
+  the small model, whose prefill and encoding add 688 ms (33%). The compute shares in sections 1-4 (15% for this pair) are operation
+  counts and **understate the time** of this implementation.
+- What the small model's cache does well is finding the pages: the needed page is among the best 16 of 125 in 100% (one passkey) and
+  96% (four vaults) of prompts. With and without the text the summaries choose equally well.
+- Text + cache does add to a very small recompute budget: `J+r4@12.5%` against the 4 pages alone, 98% against 81% and 92% against 42%, for 54 ms.
+  Whether 6 to 8 recomputed pages would do the same in that time was not tested.
+- Page choice depends on the question, so recomputation is repeated for every question; text + cache for all pages is not.
 
 ## 6. New ideas, screened in this order (fixed before the first GPU run)
 
