@@ -1,0 +1,34 @@
+========================================================================================================================
+== results/raw/idea_depth_qwen3_0.6b_4b.json: depth, Qwen/Qwen3-0.6B -> Qwen/Qwen3-4B, T=4096, NVIDIA L4, 20.0 min
+state_r2: {'9': 0.657, '18': 0.0857, '27': 0.205}
+r2: {'a16.0': [0.7593277777777777, 0.6439277777777779], 'a16.18': [0.865861111111111, 0.76985]}
+value_error_by_layer: {'dp2': [0.5161, 0.4961, 0.4411, 0.429, 0.4573, 0.3733, 0.2775, 0.2779, 0.2741, 0.2484, 0.2343, 0.1926, 0.2396, 0.2102, 0.202, 0.1938, 0.2203, 0.2833], 'a16.18': [0.0063, 0.1288, 0.165, 0.1847, 0.2694, 0.2069, 0.1725, 0.2322, 0.2642, 0.2477, 0.2411, 0.2013, 0.3165, 0.2699, 0.2567, 0.236, 0.3174, 0.4314]}
+checks: {'the true states at the cuts give the exact cache': [0.0, 0.0]}
+
+perplexity and share of the loss from dropping the pages that is recovered; exact match / answer NLL
+arm                  wikitext (48)        digits8 (48)
+exact                11.57    100%         100%   0.00
+drop                 16.07      0%           0%   2.83
+J                    13.14     61%          75%   0.21
+a16.18               12.45     78%          98%   0.01
+low9+J               13.03     64%          88%   0.12
+low18+J              12.82     69%          92%   0.07
+dp2                  11.60     99%          88%   0.14
+top                  11.90     91%          69%   0.36
+dp2g                 11.29    107%          31%   0.64
+dp4                  11.48    103%          85%   0.13
+
+paired NLL differences [95% CI]; negative = first is better
+  dp2 - a16.18              wikitext -0.070 [-0.088, -0.053]  digits8 +0.128 [+0.036, +0.240]
+  dp4 - low9+J              wikitext -0.127 [-0.147, -0.108]  digits8 +0.006 [-0.116, +0.130]
+  dp2 - low18+J             wikitext -0.100 [-0.117, -0.084]  digits8 +0.064 [-0.029, +0.167]
+  dp2g - dp2                wikitext -0.027 [-0.039, -0.013]  digits8 +0.506 [+0.339, +0.677]
+  top - a16.18              wikitext -0.045 [-0.067, -0.022]  digits8 +0.352 [+0.190, +0.531]
+  dp2 - J                   wikitext -0.124 [-0.144, -0.105]  digits8 -0.072 [-0.227, +0.073]
+  dp4 - a16.18              wikitext -0.081 [-0.102, -0.060]  digits8 +0.122 [+0.039, +0.221]
+
+decision, fixed before the run
+  two devices: dp2 beats a16.18 (same latency) on WikiText-2: pass; and on 8 digits: fail
+   -> NO-GO
+  four devices: dp4 beats low9+J (same latency) on WikiText-2: pass; and on 8 digits: fail
+   -> NO-GO

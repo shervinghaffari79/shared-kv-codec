@@ -1,0 +1,33 @@
+========================================================================================================================
+== results/raw/two_sources_llama_1b_3b.json: unsloth/Llama-3.2-1B -> unsloth/Llama-3.2-3B, T=4096, NVIDIA L4, 306000 calibration tokens, 19.1 min
+a, b = sources in this order; stored bits per token: {'a16': 16384}
+
+exact match / answer NLL; WikiText-2 perplexity and share of the loss from dropping the pages that is recovered
+cache                 wikitext (48)      digits8 (48)       digits (24)         name (24)    expl. var. K / V
+exact                  6.95    100%       100%   0.01       100%   0.02       100%   0.04
+drop                   9.04      0%         0%   6.35         0%   5.92         0%   9.52
+own.0                  9.24     -8%         0%   5.08         0%   4.48         0%   5.44        0.510 / 0.448
+own.3                  8.29     33%         2%   1.77         0%   2.20         4%   3.73        0.676 / 0.561
+Sa16.0                 7.77     58%        25%   1.70        42%   1.29        17%   1.27        0.773 / 0.598
+a16.0                  7.50     71%        94%   0.30        96%   0.21        75%   0.55        0.809 / 0.667
+a16.3                  7.50     71%       100%   0.07       100%   0.08        96%   0.32        0.822 / 0.683
+a16.0_len              7.45     74%        96%   0.20       100%   0.14        71%   0.41
+a16.0_orc              7.52     70%        98%   0.19        96%   0.19        88%   0.35
+a16.0_wrong            9.29    -10%         0%   3.08        21%   2.05        21%   2.24
+
+paired NLL differences [95% CI]; negative = first is better
+  a16.0 - own.0                 wikitext -0.209 [-0.243, -0.178]  digits8 -4.787 [-5.023, -4.550]  digits -4.269 [-4.591, -3.967]  name -4.890 [-5.339, -4.453]
+  a16.0 - Sa16.0                wikitext -0.036 [-0.046, -0.026]  digits8 -1.406 [-1.577, -1.243]  digits -1.071 [-1.237, -0.909]  name -0.714 [-0.918, -0.539]
+  a16.0_len - a16.0             wikitext -0.007 [-0.012, -0.002]  digits8 -0.092 [-0.169, -0.031]  digits -0.071 [-0.132, -0.024]  name -0.139 [-0.221, -0.065]
+  a16.0_orc - a16.0             wikitext +0.002 [-0.003, +0.008]  digits8 -0.106 [-0.202, -0.026]  digits -0.025 [-0.085, +0.029]  name -0.206 [-0.358, -0.086]
+  a16.0 - a16.0_wrong           wikitext -0.214 [-0.253, -0.178]  digits8 -2.784 [-2.990, -2.577]  digits -1.839 [-2.068, -1.596]  name -1.691 [-2.249, -1.156]
+
+decisions, fixed before the run (95% interval of the NLL difference below zero on WikiText-2 and on 8-digit passkeys, 0 exact layers)
+2. key length: a16.0_len must beat a16.0; a16.0_orc is the upper bound; explained variance of the log length 0.68
+   len: wikitext pass, digits8 pass
+   orc: wikitext fail, digits8 pass
+   -> GO
+3. text + cache: must beat the text alone and the cache alone
+   a16.0 against own.0: wikitext pass, digits8 pass
+   a16.0 against Sa16.0: wikitext pass, digits8 pass
+   a16 -> HOLDS

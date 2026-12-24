@@ -6,12 +6,15 @@ and guarantees 100% GPU VRAM cleanup when the child process exits.
 """
 import argparse, json, os, subprocess, sys, tempfile, time
 
-def run_cli(cfg, args, input_text=None, check=True):
+def run_cli(cfg, args, input_text=None, check=True, timeout=None):
     cmd = ["colab"]
     if cfg:
         cmd += ["--config", cfg]
     cmd += args
-    return subprocess.run(cmd, input=input_text, text=True, capture_output=True, check=check)
+    try:
+        return subprocess.run(cmd, input=input_text, text=True, capture_output=True, check=check, timeout=timeout)
+    except subprocess.TimeoutExpired:   # `colab exec` can hang when its websocket connects slowly; callers retry
+        return subprocess.CompletedProcess(cmd, 124, "", "timed out")
 
 def main():
     ap = argparse.ArgumentParser()
@@ -30,7 +33,9 @@ def main():
     st_out = st.stdout + st.stderr
     if st.returncode != 0 or "not found" in st_out.lower() or f"[{args.session}]" not in st_out:
         print(f"[detached] creating session {args.session} (--gpu {args.gpu})...", flush=True)
-        cr = run_cli(args.config, ["new", "-s", args.session, "--gpu", args.gpu])
+        cr = run_cli(args.config, ["new", "-s", args.session, "--gpu", args.gpu], check=False)
+        if cr.returncode != 0:   # e.g. "Allocation refused": no capacity, or another session on the account
+            sys.exit("[detached] could not create the session: " + " ".join((cr.stderr + cr.stdout).split())[-400:])
         print(cr.stdout.strip().splitlines()[-1] if cr.stdout.strip() else "READY", flush=True)
 
     remote_py = "/content/_detached_job.py"
@@ -40,6 +45,8 @@ def main():
 
     launch_code = f"""
 import json, os, signal, subprocess
+try: os.killpg(int(open("/content/_job.pid").read()), signal.SIGKILL)
+except (FileNotFoundError, ProcessLookupError, ValueError): pass
 for fn in ({args.remote_out!r}, {args.remote_out + '.partial'!r}, '/content/_job.log', '/content/_job.rc'):
     try: os.remove(fn)
     except FileNotFoundError: pass
@@ -51,7 +58,7 @@ open("/content/_job.pid", "w").write(str(p.pid))
 print("LAUNCHED_PID", p.pid)
 """
     for attempt in range(4):
-        lr = run_cli(args.config, ["exec", "-s", args.session], input_text=launch_code, check=False)
+        lr = run_cli(args.config, ["exec", "-s", args.session], input_text=launch_code, check=False, timeout=90)
         if "LAUNCHED_PID" in lr.stdout:
             break
         print(f"[detached] launch attempt {attempt + 1} failed, retrying", flush=True)
@@ -74,7 +81,7 @@ if os.path.exists("/content/_job.log"):
 rc = open("/content/_job.rc").read().strip() if os.path.exists("/content/_job.rc") else None
 print("POLL_JSON:" + json.dumps({{"n": len(data), "txt": data.decode("utf-8", "replace"), "rc": rc}}))
 """
-        pr = run_cli(args.config, ["exec", "-s", args.session], input_text=poll_code, check=False)
+        pr = run_cli(args.config, ["exec", "-s", args.session], input_text=poll_code, check=False, timeout=45)
         for line in pr.stdout.splitlines():
             if line.startswith("POLL_JSON:"):
                 info = json.loads(line[len("POLL_JSON:"):])
@@ -87,12 +94,16 @@ print("POLL_JSON:" + json.dumps({{"n": len(data), "txt": data.decode("utf-8", "r
                     rc = int(info["rc"])
                     if rc != 0:
                         tail = run_cli(args.config, ["exec", "-s", args.session],
-                                       input_text='print(open("/content/_job.log").read()[-3000:])', check=False)
+                                       input_text='print(open("/content/_job.log").read()[-3000:])', check=False, timeout=60)
                         print(f"[detached] job exited rc={rc}:\n{tail.stdout}", flush=True)
-                    dl = run_cli(args.config, ["download", "-s", args.session, args.remote_out, args.local_out], check=False)
+                    for _ in range(3):
+                        dl = run_cli(args.config, ["download", "-s", args.session, args.remote_out, args.local_out], check=False, timeout=300)
+                        if dl.returncode == 0 or rc != 0:
+                            break
+                        time.sleep(10)
                     if dl.returncode != 0:
-                        run_cli(args.config, ["download", "-s", args.session, args.remote_out + ".partial", args.local_out + ".partial"], check=False)
-                    sys.exit(rc)
+                        run_cli(args.config, ["download", "-s", args.session, args.remote_out + ".partial", args.local_out + ".partial"], check=False, timeout=300)
+                    sys.exit(rc or (dl.returncode and 1))
 
 if __name__ == "__main__":
     main()

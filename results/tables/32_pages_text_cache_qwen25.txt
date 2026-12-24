@@ -1,0 +1,49 @@
+========================================================================================================================
+== results/raw/pages_text_cache_qwen25_1.5b_7b.json: Qwen/Qwen2.5-1.5B -> Qwen/Qwen2.5-7B, T=8192, NVIDIA L4, 306000 calibration tokens, 32.6 min
+stored per token: codes 1792 B + summaries 448 B = 3.9% of the receiver's cache (57344 B); source prefill + encoding 788 ms (not in the times below)
+
+time to the first answer token (ms, share of a full prefill), exact match / answer NLL, WikiText-2 perplexity and share of the loss recovered
+arm                       time     wikitext (35)      digits8 (48)       digits (24)        multi (48)
+exact              2615   100%      5.63    100%       100%   0.00       100%   0.00       100%   0.01
+drop                 93     4%      7.49      0%         0%   2.71         0%   2.69         0%   2.82
+S                   344    13%      6.60     44%         0%   1.93         0%   1.53         0%   2.01
+J                   420    16%      6.24     64%        12%   0.73        50%   0.29         8%   1.59
+J+r4                552    21%      6.05     75%        60%   0.38        83%   0.07        27%   1.30
+r4                  248     9%      6.60     44%        56%   1.17        75%   0.67        25%   1.78
+rc@0.125            455    17%      6.04     75%        94%   0.16        96%   0.11        56%   0.89
+own@0.125           207     8%      6.86     31%         0%   2.75         0%   2.75         0%   2.93
+J@0.125             219     8%      6.43     53%         6%   0.83        62%   0.37         8%   1.82
+J3@0.125            253    10%      6.30     60%        67%   0.28        92%   0.13        54%   1.06
+J+r4@0.125          284    11%      6.22     65%        56%   0.51        88%   0.17        27%   1.48
+rc@0.25             746    29%      5.85     87%        98%   0.06        96%   0.11        88%   0.25
+own@0.25            230     9%      6.84     31%         0%   2.79         0%   2.81         0%   3.04
+J@0.25              252    10%      6.31     60%         6%   0.76        58%   0.37         8%   1.56
+J3@0.25             319    12%      6.21     65%        73%   0.17        96%   0.13        77%   0.40
+J+r4@0.25           326    12%      6.13     70%        58%   0.43        88%   0.17        27%   1.29
+
+share of prompts whose needed page is among the chosen ones, summaries mapped with (J) and without (S) the text
+  best   4 of 125: digits8 J 56% S 69%  digits J 75% S 79%  multi J 25% S 25%
+  best  16 of 125: digits8 J 94% S 98%  digits J 96% S 96%  multi J 56% S 58%
+  best  31 of 125: digits8 J 98% S 98%  digits J 96% S 96%  multi J 88% S 88%
+
+paired NLL differences [95% CI]; negative = first is better
+  J+r4 - rc@0.25          wikitext +0.034 [+0.016, +0.051]  digits8 +0.318 [+0.141, +0.486]  digits -0.032 [-0.279, +0.131]  multi +1.053 [+0.809, +1.293]
+  J+r4@0.25 - rc@0.25     wikitext +0.047 [+0.034, +0.061]  digits8 +0.375 [+0.236, +0.524]  digits +0.063 [+0.011, +0.136]  multi +1.039 [+0.807, +1.262]
+  J@0.125 - own@0.125     wikitext -0.064 [-0.087, -0.044]  digits8 -1.922 [-2.089, -1.733]  digits -2.379 [-2.564, -2.110]  multi -1.110 [-1.331, -0.902]
+  J@0.125 - rc@0.125      wikitext +0.063 [+0.046, +0.082]  digits8 +0.665 [+0.559, +0.777]  digits +0.262 [+0.177, +0.364]  multi +0.926 [+0.739, +1.118]
+  J3@0.125 - J@0.125      wikitext -0.020 [-0.031, -0.010]  digits8 -0.555 [-0.663, -0.447]  digits -0.240 [-0.337, -0.159]  multi -0.762 [-0.970, -0.553]
+  J+r4@0.125 - J@0.125    wikitext -0.032 [-0.041, -0.024]  digits8 -0.324 [-0.435, -0.222]  digits -0.199 [-0.301, -0.118]  multi -0.341 [-0.511, -0.182]
+  J@0.25 - own@0.25       wikitext -0.081 [-0.103, -0.059]  digits8 -2.025 [-2.161, -1.877]  digits -2.441 [-2.648, -2.161]  multi -1.482 [-1.676, -1.289]
+  J@0.25 - rc@0.25        wikitext +0.076 [+0.058, +0.097]  digits8 +0.706 [+0.597, +0.814]  digits +0.262 [+0.174, +0.365]  multi +1.309 [+1.126, +1.490]
+  J3@0.25 - J@0.25        wikitext -0.016 [-0.025, -0.007]  digits8 -0.595 [-0.704, -0.491]  digits -0.239 [-0.343, -0.155]  multi -1.164 [-1.353, -0.971]
+  J+r4@0.25 - J@0.25      wikitext -0.029 [-0.039, -0.021]  digits8 -0.331 [-0.444, -0.224]  digits -0.199 [-0.305, -0.114]  multi -0.270 [-0.473, -0.081]
+  J - S                   wikitext -0.055 [-0.075, -0.037]  digits8 -1.199 [-1.300, -1.102]  digits -1.239 [-1.353, -1.106]  multi -0.417 [-0.556, -0.285]
+  J+r4 - J                wikitext -0.032 [-0.041, -0.023]  digits8 -0.351 [-0.464, -0.241]  digits -0.212 [-0.326, -0.120]  multi -0.289 [-0.500, -0.089]
+  J+r4 - r4               wikitext -0.087 [-0.114, -0.061]  digits8 -0.792 [-1.065, -0.531]  digits -0.592 [-1.017, -0.199]  multi -0.473 [-0.658, -0.309]
+  J - J@0.25              wikitext -0.011 [-0.029, +0.002]  digits8 -0.037 [-0.148, +0.031]  digits -0.082 [-0.299, +0.036]  multi +0.033 [-0.031, +0.090]
+
+decisions, fixed before the run, against the page method of experiment 13 with the same first pages (rc@0.25), all needed
+  A. better quality, J+r4 (all pages): WikiText-2 loss lower (interval below 0): fail; digits8 loss at most 0.10 higher (upper bound): fail; multi loss at most 0.10 higher (upper bound): fail; not slower: pass
+   -> NO-GO
+  B. faster, J+r4@0.25 (the same pages): wikitext loss at most 0.02 higher (upper bound): fail; digits8 loss at most 0.10 higher (upper bound): fail; multi loss at most 0.10 higher (upper bound): fail; at most 70% of the time: pass
+   -> NO-GO

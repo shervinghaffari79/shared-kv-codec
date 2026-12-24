@@ -1,0 +1,66 @@
+========================================================================================================================
+== results/raw/idea2_draft_qwen3_0.6b_4b.json: draft, Qwen/Qwen3-4B -> Qwen/Qwen3-0.6B, T=4096, NVIDIA L4, 21.0 min
+ms: {'draft_prefill': 196.27, 'encode_and_map': 100.74, 'window': 46.1, 'large_prefill': 909.53}
+r2: {'own.0': [0.4789321428571428, 0.4452], 'a16.0': [0.7588535714285713, 0.6759464285714286], 'Sa16.0': [0.7214035714285716, 0.6033035714285715], 'own.7': [0.6799333333333334, 0.6222666666666667], 'a16.7': [0.7827571428571428, 0.718952380952381]}
+
+tokens per pass of the large model, drafts of 4
+draft cache      wikitext (24)      cnndm (24)      squad (24)    digits8 (24)       code (24)
+own                       2.62            2.72            3.08            5.00            3.42
+drop                      2.26            2.00            1.90            1.14            2.79
+win                       2.49            1.95            1.90            1.16            3.23
+text                      2.04            1.99            2.02            1.13            2.27
+text+r                    2.28            2.04            2.04            1.10            2.78
+S                         2.39            2.46            2.41            3.34            2.89
+J                         2.54            2.58            3.04            5.00            3.15
+J+r                       2.54            2.64            3.10            5.00            3.24
+J7                        2.58            2.60            3.43            5.00            3.30
+J wrong                   1.78            1.96            1.77            3.75            2.05
+J wrong+r                 2.26            1.99            1.82            3.75            2.75
+
+the same, drafts of 8
+draft cache      wikitext (24)      cnndm (24)      squad (24)    digits8 (24)       code (24)
+own                       3.02            3.22            4.17            5.00            4.54
+drop                      2.44            2.16            2.11            1.14            3.37
+win                       2.79            2.11            2.03            1.16            4.31
+text                      2.17            2.15            2.10            1.13            2.49
+text+r                    2.45            2.20            2.11            1.10            3.45
+S                         2.64            2.82            2.72            4.07            3.54
+J                         2.92            2.98            3.81            5.00            4.00
+J+r                       2.90            3.06            3.96            5.00            4.21
+J7                        2.95            2.99            4.47            5.00            4.34
+J wrong                   1.85            2.10            1.95            4.65            2.24
+J wrong+r                 2.45            2.15            2.00            4.58            3.34
+
+share of draft tokens equal to the large model's
+draft cache      wikitext (24)      cnndm (24)      squad (24)    digits8 (24)       code (24)
+own                       0.67            0.71            0.77            1.00            0.81
+drop                      0.60            0.50            0.48            0.19            0.70
+win                       0.65            0.49            0.48            0.21            0.79
+text                      0.54            0.51            0.53            0.12            0.59
+text+r                    0.60            0.52            0.53            0.10            0.71
+S                         0.63            0.65            0.61            0.84            0.72
+J                         0.66            0.67            0.75            1.00            0.76
+J+r                       0.67            0.68            0.76            1.00            0.78
+J7                        0.67            0.68            0.81            1.00            0.79
+J wrong                   0.46            0.50            0.43            0.91            0.54
+J wrong+r                 0.60            0.50            0.44            0.90            0.70
+
+tokens per pass (4) relative to the draft model's own cache [95% CI]
+  drop        wikitext -0.35 [-0.51, -0.20]  cnndm -0.72 [-0.89, -0.53]  squad -1.17 [-1.56, -0.81]  digits8 -3.86 [-3.91, -3.81]  code -0.64 [-0.98, -0.34]
+  win         wikitext -0.13 [-0.30, +0.04]  cnndm -0.76 [-0.92, -0.61]  squad -1.17 [-1.56, -0.82]  digits8 -3.84 [-3.89, -3.78]  code -0.19 [-0.38, -0.03]
+  text        wikitext -0.58 [-0.76, -0.42]  cnndm -0.72 [-0.87, -0.59]  squad -1.06 [-1.48, -0.65]  digits8 -3.87 [-3.92, -3.82]  code -1.16 [-1.49, -0.83]
+  text+r      wikitext -0.34 [-0.52, -0.16]  cnndm -0.68 [-0.83, -0.54]  squad -1.04 [-1.44, -0.66]  digits8 -3.90 [-3.94, -3.87]  code -0.65 [-0.96, -0.37]
+  S           wikitext -0.23 [-0.37, -0.09]  cnndm -0.26 [-0.34, -0.18]  squad -0.66 [-0.94, -0.40]  digits8 -1.66 [-2.05, -1.27]  code -0.54 [-0.79, -0.30]
+  J           wikitext -0.08 [-0.19, +0.02]  cnndm -0.13 [-0.21, -0.05]  squad -0.04 [-0.28, +0.21]  digits8 +0.00 [+0.00, +0.00]  code -0.28 [-0.47, -0.10]
+  J+r         wikitext -0.08 [-0.18, +0.02]  cnndm -0.08 [-0.16, +0.01]  squad +0.03 [-0.19, +0.26]  digits8 +0.00 [+0.00, +0.00]  code -0.18 [-0.38, -0.02]
+  J7          wikitext -0.04 [-0.15, +0.06]  cnndm -0.11 [-0.19, -0.04]  squad +0.35 [+0.09, +0.64]  digits8 +0.00 [+0.00, +0.00]  code -0.12 [-0.23, -0.01]
+  J wrong     wikitext -0.84 [-1.02, -0.65]  cnndm -0.76 [-0.89, -0.61]  squad -1.30 [-1.67, -0.96]  digits8 -1.25 [-1.60, -0.87]  code -1.37 [-1.71, -1.06]
+  J wrong+r   wikitext -0.36 [-0.52, -0.20]  cnndm -0.73 [-0.89, -0.57]  squad -1.25 [-1.64, -0.90]  digits8 -1.25 [-1.63, -0.87]  code -0.67 [-0.99, -0.39]
+
+  J+r: 98% of the own cache's tokens per pass on average over the sets; against the window on cnndm, squad, digits8: +1.91 [+1.57, +2.25]
+
+decision, fixed before the run
+  J+r keeps at least 95% of the own cache's tokens per pass: pass
+  J+r beats the window where the answer is in the document: pass
+  encoding and mapping take at most half of the draft model's prefill: fail
+   -> NO-GO

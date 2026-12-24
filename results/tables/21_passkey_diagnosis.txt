@@ -1,0 +1,304 @@
+
+====================================================================================================
+== results/raw/passkey_qwen3_0.6b_4b.json: Qwen3-0.6B -> Qwen3-4B, T=4096, torch.bfloat16, NVIDIA L4, 53.8 min
+
+-- digits: 48 prompts. EM = exact match; choice = right answer among 10 (chance 10%); alt = picks the swapped passkey
+condition             EM  choice    alt     NLL   NLL minus dropped pages [95% CI]
+exact             100.0%  100.0%   0.0%   0.004   -2.817 [-2.858, -2.774]
+drop                0.0%    6.2%  14.6%   2.821
+own16             100.0%  100.0%   0.0%   0.002   -2.819 [-2.861, -2.776]
+raw                 0.0%   70.8%   0.0%   2.322   -0.499 [-0.643, -0.346]
+raw_K               0.0%   81.2%   2.1%   2.323   -0.499 [-0.652, -0.337]
+raw_V             100.0%  100.0%   0.0%   0.002   -2.819 [-2.859, -2.776]
+raw_Knorm          87.5%  100.0%   0.0%   0.092   -2.730 [-2.805, -2.645]
+raw_Kcal           54.2%  100.0%   0.0%   0.569   -2.253 [-2.451, -2.030]
+raw_Kvar            6.2%  100.0%   0.0%   1.480   -1.342 [-1.566, -1.120]
+raw_swap            0.0%    4.2%  68.8%   3.318   +0.497 [+0.366, +0.627]
+raw_wrong           0.0%    6.2%  14.6%   3.308   +0.486 [+0.333, +0.648]
+q16                 0.0%   91.7%   0.0%   2.225   -0.596 [-0.738, -0.447]
+q16_K               0.0%   87.5%   0.0%   2.386   -0.435 [-0.648, -0.214]
+q16_V             100.0%  100.0%   0.0%   0.004   -2.818 [-2.859, -2.776]
+q16_Knorm          85.4%  100.0%   0.0%   0.151   -2.671 [-2.775, -2.549]
+q16_Kcal           31.2%  100.0%   0.0%   1.045   -1.776 [-2.029, -1.505]
+q16_Kvar            0.0%  100.0%   0.0%   2.102   -0.720 [-0.886, -0.559]
+q16_swap            0.0%    0.0%  81.2%   3.497   +0.676 [+0.541, +0.807]
+q16_wrong           0.0%   10.4%  14.6%   3.449   +0.628 [+0.494, +0.767]
+raw_more            0.0%   95.8%   0.0%   2.357   -0.465 [-0.612, -0.321]
+raw_digit          47.9%  100.0%   0.0%   0.616   -2.206 [-2.415, -1.985]
+q16_more            0.0%   79.2%   2.1%   2.272   -0.549 [-0.682, -0.413]
+q16_digit           6.2%   93.8%   2.1%   1.682   -1.139 [-1.352, -0.925]
+rank                0.0%   93.8%   0.0%   2.273   -0.549 [-0.676, -0.412]
+iso_drop            0.0%   10.4%  16.7%   2.933   +0.112 [+0.068, +0.155]
+iso_raw             0.0%   79.2%   2.1%   2.308   -0.514 [-0.630, -0.391]
+iso_raw_K           0.0%   85.4%   0.0%   2.242   -0.579 [-0.732, -0.411]
+iso_raw_V         100.0%  100.0%   0.0%   0.002   -2.820 [-2.861, -2.777]
+fix_raw           100.0%  100.0%   0.0%   0.004   -2.818 [-2.859, -2.775]
+iso_q16             0.0%   93.8%   0.0%   2.200   -0.622 [-0.764, -0.471]
+iso_q16_K           0.0%   87.5%   0.0%   2.325   -0.496 [-0.707, -0.260]
+iso_q16_V         100.0%  100.0%   0.0%   0.005   -2.816 [-2.857, -2.774]
+fix_q16           100.0%  100.0%   0.0%   0.004   -2.817 [-2.860, -2.776]
+band0_exactK        0.0%   97.9%   0.0%   1.830   -0.991 [-1.173, -0.802]
+band0_rawK        100.0%  100.0%   0.0%   0.002   -2.819 [-2.861, -2.777]
+band1_exactK        6.2%  100.0%   0.0%   1.493   -1.329 [-1.526, -1.127]
+band1_rawK        100.0%  100.0%   0.0%   0.001   -2.820 [-2.861, -2.780]
+band2_exactK       83.3%  100.0%   0.0%   0.086   -2.736 [-2.810, -2.643]
+band2_rawK         93.8%  100.0%   0.0%   0.026   -2.796 [-2.841, -2.748]
+band3_exactK        0.0%   93.8%   0.0%   2.027   -0.795 [-0.948, -0.632]
+band3_rawK        100.0%  100.0%   0.0%   0.005   -2.817 [-2.857, -2.776]
+source            100.0%  100.0%   0.0%   0.006
+passkey evidence reaching the receiver: log-odds(true vs swapped), true document minus swapped document [95% CI]
+  raw: +12.35 nats [+10.23, +14.39]
+  q16: +15.18 nats [+13.34, +16.98]
+  exact (2 x its own margin, for scale): +53.79 nats [+52.42, +55.16]
+relative squared error at the needle / rest of the middle:
+  own16      K 0.087 / 0.070   V 0.264 / 0.222
+  raw        K 0.353 / 0.303   V 0.546 / 0.463
+  q16        K 0.401 / 0.338   V 0.606 / 0.516
+  raw_more   K 0.344 / 0.285   V 0.523 / 0.432
+  raw_digit  K 0.327 / 0.313   V 0.491 / 0.474
+  q16_more   K 0.377 / 0.312   V 0.568 / 0.477
+  q16_digit  K 0.369 / 0.350   V 0.545 / 0.530
+  rank       K 0.397 / 0.333   V 0.592 / 0.500
+what the receiver answers, first prompts (true passkey -> exact | raw | q16 | q16_digit):
+  93810 -> 93810 | 9974.\n\n | 9874.\n\n | 93810
+  24592 -> 24592 | 2457.\n | 2458.\n | "2459.\n
+  13278 -> 13278 | not1234.\n\n | not1334.\n | not1227.\n
+  46048 -> 46048 | 4581.\n | 4509.\n | "4605.\n
+  42098 -> 42098 | 42.\n0.\n | 42.\n0.\n | "4209.\n
+
+-- digits8: 48 prompts. EM = exact match; choice = right answer among 10 (chance 10%); alt = picks the swapped passkey
+condition             EM  choice    alt     NLL   NLL minus dropped pages [95% CI]
+exact             100.0%  100.0%   0.0%   0.002   -2.828 [-2.870, -2.788]
+drop                0.0%    6.2%  12.5%   2.830
+own16             100.0%  100.0%   0.0%   0.001   -2.829 [-2.870, -2.787]
+raw                 0.0%   79.2%   2.1%   2.586   -0.244 [-0.323, -0.161]
+raw_K               0.0%   87.5%   2.1%   2.507   -0.323 [-0.404, -0.242]
+raw_V              97.9%  100.0%   0.0%   0.024   -2.806 [-2.856, -2.751]
+raw_Knorm          43.8%  100.0%   0.0%   0.435   -2.395 [-2.538, -2.239]
+raw_Kcal            4.2%   97.9%   0.0%   1.639   -1.191 [-1.407, -0.978]
+raw_Kvar            0.0%  100.0%   0.0%   1.832   -0.998 [-1.137, -0.856]
+raw_swap            0.0%    4.2%  77.1%   3.189   +0.359 [+0.250, +0.461]
+q16                 0.0%   81.2%   2.1%   2.574   -0.256 [-0.351, -0.160]
+q16_K               0.0%   83.3%   2.1%   2.613   -0.217 [-0.334, -0.098]
+q16_V             100.0%  100.0%   0.0%   0.004   -2.826 [-2.867, -2.785]
+q16_Knorm          35.4%  100.0%   0.0%   0.543   -2.287 [-2.443, -2.122]
+q16_Kcal            2.1%   95.8%   0.0%   2.024   -0.806 [-1.004, -0.611]
+q16_Kvar            0.0%   93.8%   0.0%   2.278   -0.552 [-0.705, -0.397]
+q16_swap            0.0%    2.1%  85.4%   3.307   +0.477 [+0.380, +0.579]
+raw_more            0.0%   83.3%   2.1%   2.607   -0.223 [-0.316, -0.123]
+raw_digit          14.6%   97.9%   0.0%   1.339   -1.491 [-1.703, -1.285]
+q16_more            0.0%   75.0%   2.1%   2.530   -0.300 [-0.385, -0.214]
+q16_digit           0.0%   95.8%   0.0%   2.031   -0.799 [-0.936, -0.672]
+source            100.0%  100.0%   0.0%   0.004
+passkey evidence reaching the receiver: log-odds(true vs swapped), true document minus swapped document [95% CI]
+  raw: +10.82 nats [+9.04, +12.53]
+  q16: +12.86 nats [+11.15, +14.60]
+  exact (2 x its own margin, for scale): +67.46 nats [+66.33, +68.59]
+relative squared error at the needle / rest of the middle:
+  own16      K 0.090 / 0.070   V 0.270 / 0.222
+  raw        K 0.365 / 0.303   V 0.563 / 0.463
+  q16        K 0.414 / 0.338   V 0.624 / 0.516
+  raw_more   K 0.358 / 0.285   V 0.543 / 0.432
+  raw_digit  K 0.323 / 0.313   V 0.490 / 0.474
+  q16_more   K 0.393 / 0.312   V 0.587 / 0.477
+  q16_digit  K 0.364 / 0.350   V 0.543 / 0.530
+what the receiver answers, first prompts (true passkey -> exact | raw | q16 | q16_digit):
+  95822412 -> 95822412 | 9937.\n\n1.\n\n.\n\n | 9937.\n\n1.\n\n3 | 9582241.\n
+  24942603 -> 24942603 | 24 Kam8.\n.\n.\n3 | 2498.\n.\n.\n3 | "249426.\n3
+  13356886 -> 13356886 | not1237.\n\n7.\n7 | not1337.\n\n7.\n.\n | not1337.\n7.\n9
+  46913810 -> 46913810 | 4588.\n.\n\n.\n2 | 4688.\n.\n.\n2 | "4691.\n8.\n2
+  42868828 -> 42868828 | 42.\n7.\n9.\n3 | 42.\n7.\n.\n.\n.\n | 4287.\n9.\n.\n
+
+-- word: 48 prompts. EM = exact match; choice = right answer among 10 (chance 10%); alt = picks the swapped passkey
+condition             EM  choice    alt     NLL   NLL minus dropped pages [95% CI]
+exact              95.8%  100.0%   0.0%   0.159   -15.555 [-16.304, -14.766]
+drop                0.0%   10.4%  10.4%  15.714
+own16              93.8%  100.0%   0.0%   0.215   -15.500 [-16.240, -14.685]
+raw                 0.0%   97.9%   0.0%  10.049   -5.665 [-6.237, -5.092]
+raw_K               0.0%  100.0%   0.0%   6.130   -9.585 [-10.220, -8.930]
+raw_V              35.4%  100.0%   0.0%   1.742   -13.972 [-14.662, -13.229]
+raw_Knorm          16.7%  100.0%   0.0%   2.483   -13.231 [-13.993, -12.427]
+raw_Kcal            2.1%  100.0%   0.0%   7.187   -8.527 [-9.391, -7.632]
+raw_Kvar            8.3%  100.0%   0.0%   6.902   -8.812 [-9.648, -7.970]
+raw_swap            0.0%    4.2%  87.5%  18.129   +2.415 [+1.787, +3.125]
+q16                 0.0%   95.8%   0.0%   9.409   -6.306 [-6.930, -5.686]
+q16_K               2.1%  100.0%   0.0%   5.655   -10.060 [-10.753, -9.322]
+q16_V              33.3%  100.0%   0.0%   1.870   -13.845 [-14.533, -13.160]
+q16_Knorm          10.4%  100.0%   0.0%   3.230   -12.485 [-13.211, -11.710]
+q16_Kcal            0.0%  100.0%   0.0%   8.508   -7.206 [-8.071, -6.323]
+q16_Kvar            4.2%  100.0%   0.0%   7.673   -8.041 [-8.878, -7.184]
+q16_swap            0.0%    2.1%  95.8%  19.197   +3.482 [+2.752, +4.277]
+raw_more            0.0%   97.9%   0.0%   8.948   -6.766 [-7.310, -6.241]
+raw_digit           0.0%   95.8%   0.0%  10.143   -5.572 [-6.092, -5.043]
+q16_more            0.0%   95.8%   0.0%   9.278   -6.437 [-7.028, -5.858]
+q16_digit           0.0%   91.7%   0.0%  10.507   -5.207 [-5.704, -4.694]
+source            100.0%  100.0%   0.0%   0.056
+passkey evidence reaching the receiver: log-odds(true vs swapped), true document minus swapped document [95% CI]
+  raw: +17.72 nats [+15.60, +19.83]
+  q16: +20.92 nats [+18.98, +22.97]
+  exact (2 x its own margin, for scale): +41.25 nats [+39.48, +43.01]
+relative squared error at the needle / rest of the middle:
+  own16      K 0.086 / 0.070   V 0.263 / 0.222
+  raw        K 0.351 / 0.303   V 0.539 / 0.463
+  q16        K 0.397 / 0.338   V 0.601 / 0.516
+  raw_more   K 0.343 / 0.285   V 0.513 / 0.432
+  raw_digit  K 0.359 / 0.313   V 0.542 / 0.474
+  q16_more   K 0.375 / 0.312   V 0.558 / 0.476
+  q16_digit  K 0.404 / 0.350   V 0.601 / 0.529
+what the receiver answers, first prompts (true passkey -> exact | raw | q16 | q16_digit):
+  violin -> violin | " | a | the
+  velvet -> velvet | " | " | "
+  umbrella -> umbrella | not | " | not
+  pillow -> pillow | " | " | "
+  falcon -> falcon | "con | "con | "con
+
+-- name: 48 prompts. EM = exact match; choice = right answer among 10 (chance 10%); alt = picks the swapped passkey
+condition             EM  choice    alt     NLL   NLL minus dropped pages [95% CI]
+exact             100.0%  100.0%   0.0%   0.006   -13.889 [-14.518, -13.261]
+drop                0.0%   27.1%  12.5%  13.895
+own16             100.0%  100.0%   0.0%   0.006   -13.889 [-14.534, -13.255]
+raw                 0.0%   87.5%   0.0%   8.361   -5.534 [-6.514, -4.637]
+raw_K               0.0%   97.9%   0.0%   5.572   -8.323 [-9.389, -7.306]
+raw_V              81.2%  100.0%   0.0%   0.240   -13.655 [-14.296, -13.005]
+raw_Knorm          70.8%  100.0%   0.0%   0.286   -13.609 [-14.245, -12.950]
+raw_Kcal           14.6%  100.0%   0.0%   1.799   -12.096 [-12.800, -11.360]
+raw_Kvar           14.6%  100.0%   0.0%   2.031   -11.864 [-12.585, -11.166]
+raw_swap            0.0%    2.1%  77.1%  14.191   +0.296 [-0.171, +0.712]
+q16                 0.0%   97.9%   0.0%   5.771   -8.124 [-9.049, -7.217]
+q16_K               4.2%  100.0%   0.0%   3.036   -10.859 [-11.801, -9.890]
+q16_V              72.9%  100.0%   0.0%   0.340   -13.555 [-14.192, -12.898]
+q16_Knorm          64.6%  100.0%   0.0%   0.415   -13.480 [-14.150, -12.810]
+q16_Kcal           10.4%  100.0%   0.0%   2.215   -11.680 [-12.408, -10.933]
+q16_Kvar           10.4%  100.0%   0.0%   2.286   -11.609 [-12.364, -10.853]
+q16_swap            0.0%    0.0%  93.8%  14.050   +0.155 [-0.346, +0.619]
+raw_more            0.0%  100.0%   0.0%   5.395   -8.500 [-9.359, -7.648]
+raw_digit           0.0%   93.8%   0.0%   7.680   -6.215 [-7.086, -5.418]
+q16_more            0.0%   93.8%   0.0%   7.110   -6.785 [-7.752, -5.876]
+q16_digit           0.0%   79.2%   2.1%   8.771   -5.124 [-5.904, -4.392]
+source            100.0%  100.0%   0.0%   0.009
+passkey evidence reaching the receiver: log-odds(true vs swapped), true document minus swapped document [95% CI]
+  raw: +24.43 nats [+20.95, +28.03]
+  q16: +34.57 nats [+31.12, +37.94]
+  exact (2 x its own margin, for scale): +62.18 nats [+59.93, +64.45]
+relative squared error at the needle / rest of the middle:
+  own16      K 0.084 / 0.070   V 0.256 / 0.222
+  raw        K 0.341 / 0.303   V 0.533 / 0.463
+  q16        K 0.385 / 0.338   V 0.593 / 0.516
+  raw_more   K 0.332 / 0.285   V 0.509 / 0.432
+  raw_digit  K 0.346 / 0.313   V 0.533 / 0.474
+  q16_more   K 0.363 / 0.312   V 0.553 / 0.477
+  q16_digit  K 0.388 / 0.350   V 0.589 / 0.530
+what the receiver answers, first prompts (true passkey -> exact | raw | q16 | q16_digit):
+  Clara Bennett -> Clara Bennett | ".\n\n | ".\n\n | ".\n\n
+  Margaret Foster -> Margaret Foster | " Foster | " Foster | "'s
+  Helen Morgan -> Helen Morgan | not.\n | not.\n | not.\n
+  Victor Fischer -> Victor Fischer | ".\n\n | " Fischer | ".\n\n
+  Peter Bennett -> Peter Bennett | " Bennett | " Bennett | ".\n\n
+
+-- city: 48 prompts. EM = exact match; choice = right answer among 10 (chance 10%); alt = picks the swapped passkey
+condition             EM  choice    alt     NLL   NLL minus dropped pages [95% CI]
+exact             100.0%  100.0%   0.0%   0.012   -7.467 [-8.093, -6.821]
+drop                0.0%    8.3%  16.7%   7.478
+own16             100.0%  100.0%   0.0%   0.010   -7.469 [-8.109, -6.835]
+raw                39.6%   85.4%   0.0%   2.317   -5.161 [-5.829, -4.484]
+raw_K              79.2%   93.8%   0.0%   1.201   -6.277 [-7.125, -5.371]
+raw_V              54.2%  100.0%   0.0%   0.983   -6.495 [-7.104, -5.863]
+raw_Knorm          97.9%   97.9%   0.0%   0.121   -7.357 [-8.010, -6.681]
+raw_Kcal            6.2%  100.0%   0.0%   2.745   -4.734 [-5.416, -4.023]
+raw_Kvar           58.3%  100.0%   0.0%   1.094   -6.385 [-7.040, -5.727]
+raw_swap            0.0%    0.0%  83.3%   9.244   +1.766 [+1.023, +2.571]
+q16                47.9%   95.8%   0.0%   1.772   -5.706 [-6.360, -5.081]
+q16_K              89.6%   95.8%   0.0%   0.526   -6.952 [-7.651, -6.245]
+q16_V              58.3%  100.0%   0.0%   1.050   -6.429 [-7.071, -5.779]
+q16_Knorm          97.9%   97.9%   0.0%   0.138   -7.341 [-8.018, -6.663]
+q16_Kcal           12.5%  100.0%   0.0%   2.877   -4.602 [-5.380, -3.778]
+q16_Kvar           58.3%  100.0%   0.0%   1.325   -6.154 [-6.883, -5.407]
+q16_swap            0.0%    0.0%  91.7%  10.468   +2.989 [+2.098, +3.893]
+raw_more           58.3%   95.8%   0.0%   1.418   -6.060 [-6.684, -5.423]
+raw_digit          45.8%   89.6%   0.0%   1.948   -5.530 [-6.166, -4.902]
+q16_more           54.2%   95.8%   0.0%   1.624   -5.854 [-6.465, -5.231]
+q16_digit          39.6%   83.3%   0.0%   2.083   -5.396 [-5.979, -4.788]
+source            100.0%  100.0%   0.0%   0.038
+passkey evidence reaching the receiver: log-odds(true vs swapped), true document minus swapped document [95% CI]
+  raw: +13.98 nats [+12.15, +15.87]
+  q16: +17.78 nats [+15.92, +19.54]
+  exact (2 x its own margin, for scale): +38.31 nats [+36.91, +39.76]
+relative squared error at the needle / rest of the middle:
+  own16      K 0.072 / 0.070   V 0.222 / 0.222
+  raw        K 0.290 / 0.303   V 0.450 / 0.463
+  q16        K 0.329 / 0.338   V 0.503 / 0.516
+  raw_more   K 0.282 / 0.285   V 0.437 / 0.432
+  raw_digit  K 0.294 / 0.313   V 0.454 / 0.474
+  q16_more   K 0.310 / 0.312   V 0.481 / 0.476
+  q16_digit  K 0.335 / 0.350   V 0.508 / 0.529
+what the receiver answers, first prompts (true passkey -> exact | raw | q16 | q16_digit):
+  Prague -> Prague | Prague | Prague | Prague
+  Lisbon -> Lisbon | Lisbon | Lisbon | **
+  Geneva -> Geneva | Geneva | Geneva | Geneva
+  Warsaw -> Warsaw | ** | ** | **
+  Warsaw -> Warsaw | ** | ** | **
+
+-- misses whose first answer token is formatting or a filler word (quote, bold, 'not', 'a', 'the') / all misses
+                 raw     raw_K     raw_V       q16     q16_K     q16_V
+digits         13/48     15/48       0/0      9/48      5/48       0/0
+digits8        13/48     11/48       0/1      6/48      5/48       0/0
+word           48/48     48/48     31/31     48/48     47/47     32/32
+name           48/48     48/48       8/9     48/48     46/46     11/13
+city           23/29      0/10     22/22     23/25       0/5     20/20
+
+-- paired NLL differences [95% CI]; negative = first is better
+raw_Kvar - raw      digits -0.842 [-1.102, -0.586]  digits8 -0.754 [-0.916, -0.594]  word -3.147 [-4.015, -2.413]  name -6.329 [-7.132, -5.553]  city -1.223 [-1.881, -0.646]  wikitext -0.042 [-0.065, -0.020]
+raw_Kcal - raw      digits -1.754 [-2.034, -1.465]  digits8 -0.947 [-1.170, -0.728]  word -2.862 [-3.722, -2.042]  name -6.562 [-7.344, -5.781]  city +0.427 [-0.262, +1.069]  wikitext +0.097 [+0.070, +0.124]
+raw_digit - raw     digits -1.707 [-1.938, -1.462]  digits8 -1.247 [-1.487, -1.023]  word +0.094 [-0.276, +0.454]  name -0.680 [-1.018, -0.348]  city -0.369 [-0.627, -0.147]  wikitext -0.002 [-0.006, +0.001]
+raw_more - raw      digits +0.034 [-0.092, +0.161]  digits8 +0.021 [-0.067, +0.116]  word -1.101 [-1.623, -0.673]  name -2.966 [-3.570, -2.366]  city -0.899 [-1.319, -0.523]  wikitext -0.014 [-0.023, -0.006]
+q16_Kvar - q16      digits -0.124 [-0.323, +0.073]  digits8 -0.296 [-0.456, -0.141]  word -1.736 [-2.153, -1.324]  name -3.485 [-4.192, -2.863]  city -0.448 [-0.898, -0.062]  wikitext -0.033 [-0.053, -0.015]
+q16_Kcal - q16      digits -1.180 [-1.521, -0.845]  digits8 -0.551 [-0.757, -0.337]  word -0.901 [-1.477, -0.336]  name -3.556 [-4.230, -2.935]  city +1.104 [+0.539, +1.626]  wikitext +0.120 [+0.092, +0.149]
+q16_digit - q16     digits -0.543 [-0.797, -0.300]  digits8 -0.544 [-0.708, -0.382]  word +1.098 [+0.565, +1.711]  name +3.000 [+2.526, +3.522]  city +0.310 [-0.017, +0.653]  wikitext +0.013 [+0.007, +0.019]
+q16_more - q16      digits +0.047 [-0.049, +0.141]  digits8 -0.045 [-0.125, +0.043]  word -0.131 [-0.544, +0.381]  name +1.339 [+0.990, +1.705]  city -0.148 [-0.296, +0.014]  wikitext +0.011 [+0.003, +0.019]
+raw_K - raw_V       digits +2.320 [+2.173, +2.474]  digits8 +2.483 [+2.385, +2.587]  word +4.388 [+3.795, +5.028]  name +5.332 [+4.542, +6.155]  city +0.218 [-0.591, +1.141]  wikitext -0.149 [-0.207, -0.094]
+q16_K - q16_V       digits +2.383 [+2.166, +2.608]  digits8 +2.609 [+2.484, +2.740]  word +3.785 [+3.108, +4.514]  name +2.696 [+2.066, +3.479]  city -0.523 [-1.109, +0.104]  wikitext -0.162 [-0.216, -0.108]
+raw - raw_wrong     digits -0.986 [-1.231, -0.761]  wikitext -0.055 [-0.086, -0.025]
+q16 - q16_wrong     digits -1.224 [-1.428, -1.015]  wikitext -0.070 [-0.108, -0.031]
+
+-- digit identity in V at the passkey tokens (nearest class mean, chance 10%): mean / best layer
+exact       own_basis: 59.2% / 100.0%   receiver_basis: 59.2% / 100.0%
+source      own_basis: 55.3% / 100.0%
+own16       own_basis: 58.4% / 100.0%   receiver_basis: 57.3% / 100.0%
+raw         own_basis: 61.2% / 100.0%   receiver_basis: 58.4% / 100.0%
+q16         own_basis: 61.1% / 100.0%   receiver_basis: 58.8% / 100.0%
+raw_more    own_basis: 61.2% / 100.0%   receiver_basis: 59.2% / 100.0%
+raw_digit   own_basis: 62.5% / 100.0%   receiver_basis: 61.4% / 100.0%
+q16_more    own_basis: 60.4% / 100.0%   receiver_basis: 57.8% / 100.0%
+q16_digit   own_basis: 61.9% / 100.0%   receiver_basis: 60.6% / 100.0%
+rank        own_basis: 60.8% / 100.0%   receiver_basis: 58.9% / 100.0%
+
+-- WikiText-2, 24 documents: perplexity, NLL minus dropped pages [95% CI]
+exact          11.51   -0.2943 [-0.3589, -0.2336]
+drop           15.45   +0.0000 [+0.0000, +0.0000]
+own16          12.22   -0.2351 [-0.3007, -0.1693]
+raw            14.89   -0.0375 [-0.0732, -0.0040]
+raw_K          14.13   -0.0895 [-0.1248, -0.0567]
+raw_V          16.41   +0.0599 [-0.0108, +0.1281]
+raw_Knorm      12.97   -0.1755 [-0.2295, -0.1225]
+raw_Kcal       16.41   +0.0599 [+0.0127, +0.1045]
+raw_Kvar       14.27   -0.0795 [-0.1242, -0.0357]
+raw_wrong      15.73   +0.0179 [-0.0120, +0.0474]
+q16            14.60   -0.0566 [-0.0920, -0.0212]
+q16_K          13.84   -0.1106 [-0.1464, -0.0771]
+q16_V          16.27   +0.0517 [-0.0166, +0.1212]
+q16_Knorm      13.06   -0.1683 [-0.2203, -0.1207]
+q16_Kcal       16.47   +0.0637 [+0.0188, +0.1051]
+q16_Kvar       14.12   -0.0901 [-0.1338, -0.0424]
+q16_wrong      15.66   +0.0133 [-0.0182, +0.0461]
+raw_more       14.68   -0.0515 [-0.0862, -0.0170]
+raw_digit      14.85   -0.0399 [-0.0764, -0.0067]
+q16_more       14.77   -0.0455 [-0.0789, -0.0135]
+q16_digit      14.80   -0.0435 [-0.0797, -0.0098]
+rank           14.49   -0.0643 [-0.1005, -0.0290]
+does the layer-0 K+V error predict damage per document? Spearman -0.15 (permutation p = 0.461)
+does the all-layer K+V error predict damage per document? Spearman +0.29 (permutation p = 0.178)
+
+-- same 24 passkeys as experiment 13: NLL there vs here
+  exact               0.0040  0.0040
+  paged_eviction      2.8508  2.8508
+  cross_full_decode   2.2335  2.2249
