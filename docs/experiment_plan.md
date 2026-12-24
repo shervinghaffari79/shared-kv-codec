@@ -21,7 +21,7 @@ with 3 of 28 layers exact.
 | 11 | Chunk caches corrected by a linear map, without the model | **GO** on Qwen3 4B (screening, WikiText-2 only), but a fixed shift per position does as well; section 6 |
 | 12 | Small model supplies the context correction for the large model's chunk caches | done: **NO-GO**, 0 of 6 comparisons passed; a fixed shift per position does as well or better; section 7, `results/tables/38_idea2_ctx.txt` |
 | 13 | Free draft cache: map the large model's cache down to the draft model | done: **NO-GO**, narrowly: quality passed (98% of the own cache), time failed (51% of the draft prefill, limit 50%); section 7, `results/tables/39_idea2_draft.txt` |
-| 14 | Restore a cache from a few recomputed layers and a stored difference | running on the L4 (experiment 21); section 7 |
+| 14 | Restore a cache from a few recomputed layers and a stored difference | done: **NO-GO**, 5 of 7 comparisons passed; 5.3x less storage costs quality on both texts; section 7, `results/tables/40_idea2_part.txt` |
 
 ## 1. Cross-model drafting with verification
 
@@ -455,5 +455,20 @@ The fixed shift is thus no longer a WikiText-only result, but code was in its ca
 Encoding and mapping take 100.7 ms against 196.3 ms for the draft model's prefill: 51%, over the limit of 50% (fail). This time does not include reading the last 128 tokens, so `J+r` costs more than that.
 On WikiText-2 and code the 512-token window (46 ms) is about as good, so the gain is limited to prompts where the answer is far back. The saving is under 100 ms, beside 910 ms for the large model's prefill.
 Tokens per pass come from comparing greedy drafts with the large model's own output; no speculative decoder was timed end to end.
+
+**Result of `part`: NO-GO** (L4, 24 documents each; share of the loss recovered on WikiText-2 / code, exact match on 8 digits).
+
+| Restored from | Stored bits per token | WikiText-2 | Code | 8 digits |
+|---|---|---|---|---|
+| text and stored difference, 32x | 36,864 | 79% | 86% | 100% |
+| text and stored difference, 128x | 9,216 | 48% | 44% | 88% |
+| 9 of 36 layers, nothing stored | 0 | 51% | 37% | 100% |
+| 9 layers and stored difference, 64x | 13,824 | 81% | 83% | 100% |
+| **9 layers and stored difference, 128x (pre-set)** | 6,912 | 74% | 74% | 100% |
+| 9 layers and stored difference, 512x | 1,728 | 66% | 60% | 92% |
+
+At 6,912 bits it is worse than the text difference at 36,864 bits (+0.016 [+0.007, +0.024] on WikiText-2, +0.032 [+0.020, +0.045] on code; limit +0.005). It beats no storage and the text difference at 128x.
+Not pre-set: 13,824 bits are about level with 36,864 (-0.004 [-0.011, +0.002]; +0.006 [-0.001, +0.014]), and 1,728 bits beat 9,216 on both texts (-0.053, -0.042).
+So 9 recomputed layers, about a quarter of the prefill, reduce storage about 2.7x at similar quality, not 5.3x.
 
 **Dropped, already published:** repairing a cache after an edit (2612.38268, 2609.17983, 2609.33759, 2407.03157) and storing a few middle states to replay later (AnchorKV 2611.00117).

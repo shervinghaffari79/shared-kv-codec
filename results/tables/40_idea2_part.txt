@@ -1,0 +1,43 @@
+========================================================================================================================
+== results/raw/idea2_part_qwen3_0.6b_4b.json: part, one model -> Qwen/Qwen3-4B, T=4096, NVIDIA L4, 13.4 min
+left_over: {'text': {'k': 0.5555, 'v': 0.5169}, 'p4': {'k': 0.382, 'v': 0.4172}, 'p9': {'k': 0.3044, 'v': 0.3592}}
+bits_per_token: {'text_32': 36864, 'text_64': 18432, 'text_128': 9216, 'p4_64': 16384, 'p4_128': 8192, 'p4_256': 4096, 'p9_64': 13824, 'p9_128': 6912, 'p9_256': 3456, 'p9_512': 1728}
+
+perplexity and share of the loss from dropping the pages that is recovered; exact match / answer NLL
+arm                  wikitext (24)           code (24)        digits8 (24)
+exact                11.51    100%        3.40    100%         100%   0.00
+drop                 15.45      0%        4.47      0%           0%   2.85
+text                 16.69    -26%        4.83    -29%           0%   3.12
+text_32              12.24     79%        3.54     86%         100%   0.00
+text_64              12.72     66%        3.70     69%          96%   0.01
+text_128             13.42     48%        3.96     44%          88%   0.07
+p4                   14.40     24%        4.32     12%          25%   0.51
+p4_64                12.36     76%        3.61     78%         100%   0.00
+p4_128               12.76     65%        3.75     64%          88%   0.15
+p4_256               13.13     55%        3.91     48%          67%   0.35
+p9                   13.30     51%        4.04     37%         100%   0.00
+p9_64                12.18     81%        3.56     83%         100%   0.00
+p9_128               12.43     74%        3.65     74%         100%   0.00
+p9_256               12.63     69%        3.73     66%          96%   0.05
+p9_512               12.74     66%        3.80     60%          92%   0.12
+
+paired NLL differences [95% CI]; negative = first is better
+  p9_128 - text_32          wikitext +0.016 [+0.007, +0.024]  code +0.032 [+0.020, +0.045]  digits8 +0.001 [+0.001, +0.002]
+  p9_128 - p9               wikitext -0.068 [-0.086, -0.050]  code -0.100 [-0.132, -0.072]  digits8 +0.002 [+0.001, +0.003]
+  p9_128 - text_128         wikitext -0.077 [-0.090, -0.064]  code -0.081 [-0.118, -0.049]  digits8 -0.066 [-0.164, +0.001]
+  p9_64 - text_32           wikitext -0.004 [-0.011, +0.002]  code +0.006 [-0.001, +0.014]  digits8 +0.001 [+0.001, +0.001]
+  p9_256 - text_64          wikitext -0.008 [-0.017, +0.002]  code +0.009 [-0.006, +0.023]  digits8 +0.047 [-0.014, +0.156]
+  p9_512 - text_128         wikitext -0.053 [-0.064, -0.041]  code -0.042 [-0.068, -0.019]  digits8 +0.052 [-0.120, +0.254]
+  p4_128 - text_64          wikitext +0.003 [-0.004, +0.009]  code +0.013 [+0.001, +0.024]  digits8 +0.144 [-0.004, +0.341]
+  p4_256 - text_128         wikitext -0.022 [-0.033, -0.012]  code -0.011 [-0.026, +0.002]  digits8 +0.285 [+0.091, +0.523]
+  p9_128 - p4_128           wikitext -0.026 [-0.032, -0.020]  code -0.027 [-0.038, -0.015]  digits8 -0.149 [-0.348, +0.001]
+
+decision, fixed before the run
+  p9_128 not worse than text_32 on wikitext: fail
+  p9_128 not worse than text_32 on code: fail
+  p9_128 not worse than text_32 on digits8: pass
+  p9_128 beats p9 without storage on wikitext: pass
+  p9_128 beats p9 without storage on code: pass
+  p9_128 beats text_128 on wikitext: pass
+  p9_128 beats text_128 on code: pass
+   -> NO-GO
