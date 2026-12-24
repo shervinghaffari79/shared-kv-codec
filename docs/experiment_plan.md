@@ -15,7 +15,7 @@ with 3 of 28 layers exact.
 | 5 | Predict each key's length instead of one correction per head | GO on Llama 1B -> 3B, NO-GO on Qwen2.5 1.5B -> 7B (helps passkeys, not WikiText-2); section 4 |
 | 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | holds; section 4 |
 | 7 | Page summaries + text + cache, with measured time | NO-GO on both pairs; section 5 |
-| 8 | Depth-parallel prefill from a predicted middle state | built (experiment 20), run pending; section 6 |
+| 8 | Depth-parallel prefill from a predicted middle state | NO-GO on Qwen3 0.6B -> 4B (better on WikiText-2, worse on passkeys); control pending; section 6 |
 | 9 | Store a cache as its difference from the small model's cache | built (experiment 20), run pending; section 6 |
 | 10 | Prompt-adaptive map from the exactly computed start of the prompt | built (experiment 20), run pending; section 6 |
 | 11 | Chunk caches corrected by a linear map, without the model | built (experiment 20), run pending; section 6 |
@@ -320,6 +320,30 @@ One pair, short tests: a GO means "worth a full test", not a result. Novelty fro
 **Limits.** Idea 1 is judged on quality at an assumed latency; the layers are not run on two devices here. Ideas 2 to 4 are not timed. The first
 page and the last two pages are exact in every arm. For idea 2 the small cache is about as large as the big one at 21x and counts
 as free only because it is kept anyway.
+
+**Result 1, depth-parallel prefill (2026-12-24, table 33): NO-GO for two and for four devices.**
+
+| Arm (T = 4096) | WikiText-2 | 8 digits |
+|---|---|---|
+| text + 16x cache | 61% | 75% |
+| lower 18 layers exact, upper from text + cache | 69% | 92% |
+| lower 18 layers exact, upper mapped from the middle state too (`a16.18`) | 78% | 98% |
+| `dp2`, upper 18 layers run from the predicted middle state | 99% | 88% |
+| `dp4`, three predicted states | 103% | 85% |
+| `dp2g`, predicted state rescaled | 107% | 31% |
+
+`dp2` beats `a16.18` on WikiText-2 (-0.070 [-0.088, -0.053]) and loses on 8 digits (+0.128 [+0.036, +0.240]).
+**The WikiText-2 numbers of this test must not be read as recovered information.** `dp2g` is better than the exact cache
+(-0.024 [-0.045, -0.004]), which no reconstruction can be. The calibration text is the WikiText-2 training split (no overlap with the test
+split), so the map may pull the model towards WikiText-2 style.
+
+**Control of result 1 (`depthctl`, fixed before the run; it does not change the decision).** Same maps, 24 documents each of WikiText-2, Python code and German.
+- `dp2` carries information about the document if it beats `dp2 wrong` (state predicted for another document) on every text.
+- It carries over if it beats `a16.18` on code and on German.
+- "Better than exact" is an effect of the calibration text if `dp2g` is below exact on WikiText-2 but not on code or German.
+
+**Result 2, difference storage: first attempt failed** (GPU out of memory in the check, before any score: 24 decoded caches were kept on the GPU).
+They are now kept in main memory; scores of a tiny model on CPU are identical before and after. Rerun after idea 4.
 
 **Considered and dropped, already published:** mixing the logits of a small model that reads the document with those of a large one that does not (PAIR, 2610.16003);
 a ridge map between versions of a model (compared in 2611.14051); reusing repeated text inside a prompt (ContextPilot, 2511.03475).

@@ -5,6 +5,8 @@ depth  Depth-parallel prefill (time). A transformer's layers wait for each other
        on two devices. dp2 cuts at half depth, dp4 at each quarter; dp2g rescales the predicted state to its usual variance.
        Same latency on one device: a16.{c} = the lower half computed, the rest mapped from its state and the small cache; low+J = the lower
        layers computed, the rest mapped from text and small cache. top = lower half mapped, upper half run from the predicted state.
+depthctl  Control of depth: the upper half run from the state predicted for ANOTHER document (dp2 wrong) or from the mean state (dp2 mean), and
+       the same on Python code and German, on which the map was not fitted.
 diff   Store the difference (storage). The receiver's own cache is kept for later reuse as its difference from what the small model's stored
        16x cache and the text predict (small{r}), against coding it alone (none{r}) or its difference from the text prediction (text{r}).
 adapt  Prompt-adaptive map (quality away from the calibration text). Attention is causal, so the receiver can compute the first n tokens
@@ -19,9 +21,10 @@ As in experiments 14-18, the first page and the last two pages are exact in ever
 import json, os
 from pathlib import Path
 IDEA, _smoke = os.environ.get("KV_IDEA", "depth"), os.environ.get("KV_SMOKE") == "1"
+CTL = IDEA == "depthctl"; IDEA = "depth" if CTL else IDEA
 assert IDEA in ("depth", "diff", "adapt", "chunk")
 for _k, _v in {"KV_SRCS": "Qwen/Qwen3-0.6B", "KV_PASSES": "16", "KV_SPLITS": "0,18", "KV_OUT": f"/content/idea_{IDEA}.json",
-               "KV_NWT": "2" if _smoke else ("24" if IDEA == "adapt" else "48"), "KV_NITEM": '{"digits8": 2}' if _smoke else '{"digits8": 48}'}.items():
+               "KV_NWT": "2" if _smoke else ("24" if IDEA == "adapt" or CTL else "48"), "KV_NITEM": '{"digits8": 2}' if _smoke else '{"digits8": 48}'}.items():
     os.environ.setdefault(_k, _v)
 _here = Path(__file__).resolve().parent
 _line = "# ================================================================ "
@@ -82,6 +85,19 @@ if IDEA in ("depth", "diff", "adapt"):
     def all_codes(seqs):
         B.m.to("cpu"); free(); A0.M.m.to(dev); c = [codes(x).cpu() for x in seqs]; A0.M.m.to("cpu"); free(); B.m.to(dev); return c
 
+import sysconfig
+def other_domains():
+    """Adds Python code (standard library) and German books to DOMAINS; returns the code tokens."""
+    def cut(text, n):
+        ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids[0]; L_ = T + C_WT; n = min(n, len(ids) // L_)
+        return [(ids[i * L_:i * L_ + T], ids[i * L_ + T:(i + 1) * L_]) for i in range(n)], ids
+    lib = sorted(p for p in Path(sysconfig.get_paths()["stdlib"]).glob("*.py") if p.stat().st_size > 8000); random.Random(0).shuffle(lib)
+    code_text = "\n\n".join(p.read_text(errors="ignore") for p in lib[:20 if SMOKE else 120])
+    DOMAINS["code"], ids_code = cut(code_text, NWT)
+    de = load_dataset("Helsinki-NLP/opus_books", "de-en", split="train")["translation"]
+    DOMAINS["german"], _ = cut("\n".join(x["de"] for x in de[:3000 if SMOKE else 20000]), NWT)
+    return ids_code
+
 # ================================================================ idea 1: depth-parallel prefill
 if IDEA == "depth":
     CUTS = sorted({round(LB * f) for f in (.25, .5, .75)}); MIDC = round(LB * .5); QC = CUTS[0]
@@ -128,6 +144,17 @@ if IDEA == "depth":
                 for k, a, b in (("dp2", V, Vx), (JM, VM, Vx)): ERR.setdefault(k, []).append(((a - b)[MIDC:].float().pow(2).sum((1, 2, 3)) / b[MIDC:].float().pow(2).sum((1, 2, 3))).tolist())
                 yield "top", torch.cat([KJ[:MIDC], K[MIDC:]]), torch.cat([VJ[:MIDC], V[MIDC:]])
         META["value_error_by_layer"] = {k: np.mean(v, 0).round(4).tolist() for k, v in ERR.items()}
+    if CTL:                                                  # is the WikiText-2 score of dp2 information about this document?
+        ids_code = other_domains(); NEXT = {id(p[0]): d[(i + 1) % len(d)][0] for d in DOMAINS.values() for i, p in enumerate(d)}
+        def conditions_(ids, other):
+            wrong = NEXT.get(id(ids), WT[0][0]); p = Prompt(ids, wrong); Kx, Vx = p.Kx, p.Vx; MU = WC[MIDC][2]
+            pred = lambda x, w: (feats(MIDC, x, A0.decode(p.src[w][0][16], 16)) - WC[MIDC][1]) @ WC[MIDC][0] + MU
+            sr, sw = pred(ids, False), pred(wrong, True); g = lambda s: MU + WC[MIDC][3] * (s - MU)
+            yield "exact", Kx, Vx
+            yield "drop", Kx[:, :, HOT], Vx[:, :, HOT]
+            KJ, VJ = p.predict(J); yield f"low{MIDC}+J", torch.cat([Kx[:MIDC], KJ[MIDC:]]), torch.cat([Vx[:MIDC], VJ[MIDC:]])
+            yield (JM, *p.predict(JM))
+            for name, s in (("dp2", sr), ("dp2g", g(sr)), ("dp2 wrong", sw), ("dp2g wrong", g(sw)), ("dp2 mean", MU.expand_as(sr))): yield (name, *keep_hot(*run_from(ids, {MIDC: s}), Kx, Vx))
     A0.M.m.to("cpu"); SWAP = True; free(); peak("fit")
     _x = WT[0][0]; _kx, _vx, _, _, _st = exact_kv(_x); _k, _v = run_from(_x, {c: _st[c] for c in CUTS}); check("the true states at the cuts give the exact cache", _k, _v, _kx, _vx, 1e-3)
     META.update(cuts=CUTS, half=MIDC, quarter=QC, r2={k: [float(np.mean(R2[k]["k"])), float(np.mean(R2[k]["v"]))] for k in (J, JM)})
@@ -185,25 +212,18 @@ if IDEA == "diff":
             f = FIT[k]; x = X[k] - f["mx"]; my = f["my"].view(LB, 1, B.HD)
             P = {"none": my, "text": my + (x[:, :2 * HB] @ f["Wt"].float()).view(T, LB, B.HD).transpose(0, 1), "small": my + (x @ f["W"].float()).view(T, LB, B.HD).transpose(0, 1)}
             for side, rs in RATES.items():
-                for r in rs: DEC[(side, r, k)] = (P[side] + code(Y[k] - P[side], side, r, k)).to(DT)
-            DEC[("small", 0, k)] = P["small"].to(DT).clone()
+                for r in rs: DEC[(side, r, k)] = (P[side] + code(Y[k] - P[side], side, r, k)).to(DT).cpu()
+            DEC[("small", 0, k)] = P["small"].to(DT).cpu(); del P, x, f
+        dec = lambda *c: to_kv(*[DEC[(*c, k)].to(dev) for k in "kv"]); del Y, X, kpre, v; free()
         yield "exact", Kx, Vx
         yield "drop", Kx[:, :, HOT], Vx[:, :, HOT]
-        yield ("map only", *keep_hot(*to_kv(DEC[("small", 0, "k")], DEC[("small", 0, "v")]), Kx, Vx))
+        yield ("map only", *keep_hot(*dec("small", 0), Kx, Vx))
         for side, rs in RATES.items():
-            for r in rs: yield (f"{side}{r}", *keep_hot(*to_kv(DEC[(side, r, "k")], DEC[(side, r, "v")]), Kx, Vx))
+            for r in rs: yield (f"{side}{r}", *keep_hot(*dec(side, r), Kx, Vx))
 
 if IDEA == "adapt":
-    import sysconfig
     NS = [n for n in (512, 1024) if n < HOT1 // 2] or [T // 4]; PRIOR = [30, 100, 300, 1000, 3000, 10000, 30000, 100000]; BIAS = 30.0
-    def cut(text, n):
-        ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids[0]; L_ = T + C_WT; n = min(n, len(ids) // L_)
-        return [(ids[i * L_:i * L_ + T], ids[i * L_ + T:(i + 1) * L_]) for i in range(n)], ids
-    lib = sorted(p for p in Path(sysconfig.get_paths()["stdlib"]).glob("*.py") if p.stat().st_size > 8000); random.Random(0).shuffle(lib)
-    code_text = "\n\n".join(p.read_text(errors="ignore") for p in lib[:20 if SMOKE else 120])
-    DOMAINS["code"], ids_code = cut(code_text, NWT)
-    de = load_dataset("Helsinki-NLP/opus_books", "de-en", split="train")["translation"]
-    DOMAINS["german"], _ = cut("\n".join(x["de"] for x in de[:3000 if SMOKE else 20000]), NWT)
+    ids_code = other_domains()
     _keep, ids_test = ids_test, ids_code                     # the same passkeys inside code
     ITEMS["digits8_code"] = [dict(it, pre=insert(i, enc(FRAMES["digits8"][0].format(it["text"][0])))[0]) for i, it in enumerate(ITEMS["digits8"])]
     ids_test = _keep; NITEM = {"digits8_code": NITEM["digits8"]}; PICK = {}
@@ -276,7 +296,7 @@ if IDEA == "chunk":
 
 # ================================================================ evaluation
 if IDEA in ("diff", "adapt") and not tied: B.m.lm_head.to(dev)
-RES = {"meta": dict(idea=IDEA, src=None if IDEA == "chunk" else SRC, tgt=TGT, dtype=str(DT), T=T, ncal=NCAL, layers=LB, smoke=SMOKE, gpu=torch.cuda.get_device_name(0) if dev == "cuda" else "cpu",
+RES = {"meta": dict(idea="depthctl" if CTL else IDEA, src=None if IDEA == "chunk" else SRC, tgt=TGT, dtype=str(DT), T=T, ncal=NCAL, layers=LB, smoke=SMOKE, gpu=torch.cuda.get_device_name(0) if dev == "cuda" else "cpu",
                     torch=torch.__version__, **META), "text": {}, "needle": {}}
 
 def save(final=False):

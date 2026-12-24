@@ -32,6 +32,11 @@ for path in sys.argv[1:]:
         T = {f"dp2 beats {jm} (same latency) on WikiText-2": a["wikitext"][2] < 0, "and on 8 digits": a[dk][2] < 0}
         T2 = {f"dp4 beats {q} (same latency) on WikiText-2": b["wikitext"][2] < 0, "and on 8 digits": b[dk][2] < 0}
         rules = [("two devices", T), ("four devices", T2)]
+    if I == "depthctl":
+        jm = f"a16.{me['half']}"; w = line("dp2", "dp2 wrong"); line("dp2 wrong", "exact"); line("dp2 mean", "exact"); e = line("dp2g", "exact"); line("dp2", "exact"); b = line("dp2", jm); line("dp2", f"low{me['half']}+J"); line("dp2g wrong", "exact")
+        rules = [("the WikiText-2 score of dp2 is about this document", {"dp2 beats dp2 wrong on every text": all(w[k][2] < 0 for k in D)}),
+                 ("it carries over to text the map was not fitted on", {f"dp2 beats {jm} on {k}": b[k][2] < 0 for k in ("code", "german")}),
+                 ("dp2g better than exact is an effect of the calibration text", {"below exact on WikiText-2": e["wikitext"][2] < 0, "but not on code or German": all(e[k][2] >= 0 for k in ("code", "german"))})]
     if I == "diff":
         r1 = {r: line(f"small{2 * r}", f"none{r}") for r in (32, 64)}; r2 = {r: line(f"small{r}", f"text{r}") for r in (64, 128)}
         for r in (32, 64, 128): line(f"small{r}", f"none{r}"); line(f"text{r}", f"none{r}")
@@ -48,4 +53,4 @@ for path in sys.argv[1:]:
         w = {c: nll(c)["wikitext"].mean() for c in names}; share = (w["naive"] - w["ridge"]) / (w["naive"] - w["exact"]); print(f"  ridge closes {share:.0%} of the gap between naive and exact on WikiText-2")
         T = {"ridge beats naive on WikiText-2": a["wikitext"][2] < 0, "closes at least half of the gap": share >= .5, f"not worse than {re} (< +0.005)": b["wikitext"][2] < .005}; rules = [("correction without the model, all needed", T)]
     print("\ndecision, fixed before the run")
-    for nm, t in rules: print(f"  {nm}: " + "; ".join(f"{k}: {'pass' if v else 'fail'}" for k, v in t.items())); print("   ->", "GO" if all(t.values()) else "NO-GO")
+    for nm, t in rules: print(f"  {nm}: " + "; ".join(f"{k}: {'pass' if v else 'fail'}" for k, v in t.items())); print("   ->", ("yes" if all(t.values()) else "no") if I == "depthctl" else "GO" if all(t.values()) else "NO-GO")
