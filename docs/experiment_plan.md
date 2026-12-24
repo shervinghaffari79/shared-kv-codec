@@ -11,9 +11,9 @@ with 3 of 28 layers exact.
 | 1 | Cross-model drafting with verification | stage A: NO-GO on both pairs; stage B not run |
 | 2 | Experiment 15 on a receiver without key normalization (Qwen2.5 1.5B -> 7B) | done, see section 2 |
 | 3 | Store only what the prompt text does not predict | NO-GO on both pairs; section 3 |
-| 4 | Combine the caches of two smaller models | built (experiment 18), run pending; section 4 |
-| 5 | Predict each key's length instead of one correction per head | built (experiment 18), run pending; section 4 |
-| 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | built (experiment 18), run pending; section 4 |
+| 4 | Combine the caches of two smaller models | NO-GO on Qwen3; Qwen2.5 running; section 4 |
+| 5 | Predict each key's length instead of one correction per head | GO on Llama 1B -> 3B; Qwen2.5 running; section 4 |
+| 6 | Text + cache on a pair outside the Qwen family (Llama 1B -> 3B) | holds; section 4 |
 | 7 | Page summaries + text + cache, with measured time | built (experiment 19), run pending; section 5 |
 
 ## 1. Cross-model drafting with verification
@@ -172,6 +172,36 @@ receiver layer and need a paired 95% interval of the NLL difference below zero o
 
 **Limits.** Two sources need two prefills of small models: about 0.6 of the receiver's compute for Qwen3 and 0.3 for
 Qwen2.5 by parameter count, so a gain matters only where both caches already exist.
+
+**Result, Qwen3 0.6B + 1.7B -> 4B (2026-12-24): NO-GO.** Table: `results/tables/28_two_sources_qwen3.txt`. Same total size, no exact layers:
+
+| Cache | WikiText-2 loss recovered | 8 digits |
+|---|---|---|
+| 0.6B, 8 / 16 source layers read | 61% / 66% | 75% / 77% |
+| 1.7B, 8 / 16 source layers read | 69% / 74% | 94% / 94% |
+| both at 32x (8 layers each) | 70% | 92% |
+
+- The combination beats the 0.6B cache but not the 1.7B cache, and it is worse than the 1.7B cache read with 16 layers on
+  WikiText-2 (+0.015 [+0.011, +0.019]). The whole budget is better spent on the better model.
+- Reading 16 source layers instead of 8 costs no storage and gives +5 points on WikiText-2 for both sources.
+- A larger source helps (94% against 75% on 8 digits), but its own prefill is about 43% of the receiver's, against 15%.
+
+**Result, Llama 3.2 1B -> 3B (2026-12-24): text + cache holds, key length GO.** Table: `results/tables/29_two_sources_llama.txt`. No exact layers:
+
+| Cache | WikiText-2 loss recovered | 8 digits | 5 digits | names |
+|---|---|---|---|---|
+| text alone | -8% | 0% | 0% | 0% |
+| 16x cache alone | 58% | 25% | 42% | 17% |
+| text + 16x cache | 71% | 94% | 96% | 75% |
+| the same, predicted key length | 74% | 96% | 100% | 71% |
+| the same, true key length | 70% | 98% | 96% | 88% |
+| text + another document's cache | -10% | 0% | 21% | 21% |
+
+- Predicted length against one constant per head: WikiText-2 -0.007 [-0.012, -0.002], 8 digits -0.092 [-0.169, -0.031].
+  A small gain. Exact match on names is not better (71% against 75%, 24 prompts), though their loss is lower.
+- The true length is not an upper bound, as the plan assumed: on WikiText-2 it is no better than the constant. With an
+  imperfect key direction, the true length is not the best one.
+- The 1B model costs about 39% of the 3B model's prefill, so this pair tests generality and is not a cheap setting.
 
 ## 5. Page summaries with text + 16x cache (fixed before the first GPU run)
 

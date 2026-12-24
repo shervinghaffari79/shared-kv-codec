@@ -1,0 +1,58 @@
+========================================================================================================================
+== results/raw/two_sources_qwen3_0.6b_1.7b_4b.json: Qwen/Qwen3-0.6B + Qwen/Qwen3-1.7B -> Qwen/Qwen3-4B, T=4096, NVIDIA L4, 306000 calibration tokens, 56.0 min
+a, b = sources in this order; stored bits per token: {'a16': 57344, 'b16': 57344, 'a16b16': 114688, 'a16w': 57344, 'b16w': 57344, 'a32': 28672, 'b32': 28672, 'a32b32': 57344}
+
+exact match / answer NLL; WikiText-2 perplexity and share of the loss from dropping the pages that is recovered
+cache                 wikitext (48)      digits8 (48)       digits (24)         name (24)    expl. var. K / V
+exact                 11.57    100%       100%   0.00       100%   0.00       100%   0.01
+drop                  16.07      0%         0%   2.83         0%   2.85         0%  13.64
+own.0                 16.77    -13%         0%   3.26         0%   3.45         0%   7.12        0.483 / 0.439
+own.4                 14.15     39%        31%   0.59        75%   0.15        42%   1.22        0.628 / 0.538
+Sa16.0                13.99     42%        12%   1.32        42%   0.56        33%   1.15        0.721 / 0.567
+Sb16.0                13.54     52%        15%   0.98        75%   0.14        46%   0.67        0.746 / 0.585
+a16.0                 13.14     61%        75%   0.21       100%   0.00       100%   0.00        0.759 / 0.644
+a16.4                 12.75     70%        83%   0.11       100%   0.00       100%   0.00        0.764 / 0.653
+b16.0                 12.83     69%        94%   0.05       100%   0.00       100%   0.00        0.782 / 0.661
+b16.4                 12.49     77%        96%   0.03       100%   0.00       100%   0.00        0.787 / 0.674
+a16b16.0              12.59     74%        94%   0.06       100%   0.00       100%   0.00        0.803 / 0.691
+a16w.0                12.95     66%        77%   0.18       100%   0.00       100%   0.00        0.773 / 0.663
+b16w.0                12.59     74%        94%   0.05       100%   0.00       100%   0.00        0.796 / 0.681
+a32.0                 13.34     57%        79%   0.21       100%   0.00       100%   0.00        0.748 / 0.627
+b32.0                 13.04     64%        90%   0.10       100%   0.00       100%   0.00        0.770 / 0.643
+a32b32.0              12.78     70%        92%   0.06       100%   0.00       100%   0.00        0.791 / 0.672
+a32b32.4              12.50     76%        98%   0.02       100%   0.00       100%   0.00        0.794 / 0.681
+a16.0_wrong           17.47    -25%        15%   1.03        50%   0.42        83%   0.34
+b16.0_wrong           17.38    -24%        10%   0.95        38%   0.61        88%   0.59
+a32b32.0_wrong        17.38    -24%         8%   1.04        42%   0.67        71%   0.70
+
+paired NLL differences [95% CI]; negative = first is better
+  a32b32.0 - a16.0              wikitext -0.028 [-0.036, -0.019]  digits8 -0.151 [-0.246, -0.070]  digits +0.001 [+0.000, +0.001]  name -0.001 [-0.003, +0.000]
+  a32b32.0 - b16.0              wikitext -0.003 [-0.008, +0.001]  digits8 +0.009 [-0.011, +0.035]  digits +0.000 [+0.000, +0.001]  name -0.000 [-0.001, +0.000]
+  a32b32.0 - a16w.0             wikitext -0.013 [-0.020, -0.006]  digits8 -0.128 [-0.215, -0.055]  digits +0.000 [+0.000, +0.001]  name -0.001 [-0.002, +0.000]
+  a32b32.0 - b16w.0             wikitext +0.015 [+0.011, +0.019]  digits8 +0.008 [-0.009, +0.029]  digits +0.000 [+0.000, +0.001]  name -0.000 [-0.002, +0.001]
+  a16b16.0 - a16.0              wikitext -0.043 [-0.054, -0.033]  digits8 -0.148 [-0.252, -0.066]  digits +0.001 [+0.000, +0.001]  name -0.001 [-0.003, +0.000]
+  a16b16.0 - b16.0              wikitext -0.019 [-0.024, -0.014]  digits8 +0.012 [-0.001, +0.036]  digits +0.001 [+0.000, +0.001]  name -0.001 [-0.001, -0.000]
+  a32b32.4 - a16.4              wikitext -0.020 [-0.027, -0.013]  digits8 -0.093 [-0.166, -0.033]  digits +0.001 [+0.000, +0.001]  name -0.001 [-0.001, +0.000]
+  a32b32.4 - b16.4              wikitext +0.001 [-0.002, +0.005]  digits8 -0.012 [-0.029, +0.000]  digits +0.001 [+0.000, +0.001]  name -0.000 [-0.000, +0.000]
+  a16.0 - own.0                 wikitext -0.244 [-0.273, -0.215]  digits8 -3.056 [-3.173, -2.918]  digits -3.451 [-3.545, -3.357]  name -7.121 [-7.782, -6.511]
+  a16.0 - Sa16.0                wikitext -0.063 [-0.075, -0.051]  digits8 -1.107 [-1.332, -0.878]  digits -0.556 [-0.784, -0.340]  name -1.145 [-1.611, -0.762]
+  b16.0 - own.0                 wikitext -0.268 [-0.302, -0.234]  digits8 -3.216 [-3.279, -3.134]  digits -3.450 [-3.542, -3.357]  name -7.122 [-7.801, -6.483]
+  b16.0 - Sb16.0                wikitext -0.054 [-0.065, -0.044]  digits8 -0.929 [-1.134, -0.729]  digits -0.142 [-0.237, -0.058]  name -0.669 [-0.913, -0.443]
+  a16.0 - a16.0_wrong           wikitext -0.285 [-0.325, -0.245]  digits8 -0.818 [-1.030, -0.608]  digits -0.422 [-0.690, -0.206]  name -0.342 [-0.671, -0.104]
+  b16.0 - b16.0_wrong           wikitext -0.304 [-0.348, -0.260]  digits8 -0.904 [-1.087, -0.726]  digits -0.605 [-0.899, -0.341]  name -0.591 [-1.065, -0.217]
+  a32b32.0 - a32b32.0_wrong     wikitext -0.307 [-0.351, -0.264]  digits8 -0.981 [-1.161, -0.805]  digits -0.666 [-0.972, -0.396]  name -0.696 [-1.157, -0.300]
+
+decisions, fixed before the run (95% interval of the NLL difference below zero on WikiText-2 and on 8-digit passkeys, 0 exact layers)
+1. two sources: a32b32.0 must beat every single cache of at least the same size, also those read with 16 source layers
+   against a16.0: wikitext pass, digits8 pass
+   against b16.0: wikitext fail, digits8 fail
+   against a16w.0: wikitext pass, digits8 pass
+   against b16w.0: wikitext fail, digits8 fail
+   -> NO-GO
+3. text + cache: must beat the text alone and the cache alone
+   a16.0 against own.0: wikitext pass, digits8 pass
+   a16.0 against Sa16.0: wikitext pass, digits8 pass
+   b16.0 against own.0: wikitext pass, digits8 pass
+   b16.0 against Sb16.0: wikitext pass, digits8 pass
+   a16 -> HOLDS
+   b16 -> HOLDS
